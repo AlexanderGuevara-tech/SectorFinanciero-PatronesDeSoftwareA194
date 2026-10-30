@@ -203,31 +203,40 @@ class VistaCuentasTest extends TestCase
         $usuario = $this->usuarioConPermisos(['manage-accounts', 'view-accounts']);
 
         $this->actingAs($usuario)->get(route('accounts.index'))
-            ->assertSee('<select id="familia" name="familia"', false)
-            ->assertSee('<option value="personal" selected>Personal</option>', false)
-            ->assertSee('<option value="empresarial" >Empresarial</option>', false);
+            ->assertSee('name="familia"', false)
+            ->assertSee('Persona natural')
+            ->assertSee('Empresa')
+            ->assertSee('Datos demostrativos de empresa y representante');
     }
 
     public function test_la_familia_elegida_se_persiste_y_se_muestra_en_listado_y_detalle(): void
     {
         $usuario = $this->usuarioConPermisos(['manage-accounts', 'view-accounts']);
-        $cliente = Cliente::factory()->create();
+        $cliente = Cliente::factory()->create(['doc_type' => 'NIT demo', 'doc_number' => 'DEMO-9002']);
         $usuario->customer()->associate($cliente);
         $usuario->save();
 
         $response = $this->actingAs($usuario)->post(route('accounts.store'), [
             'tipo' => 'checking',
             'familia' => 'empresarial',
-            'customer_id' => $cliente->id,
+            'company_name' => 'Demo Company SAS',
+            'company_doc_type' => 'NIT demo',
+            'company_doc_number' => 'DEMO-9002',
+            'representative_name' => 'Grace Hopper',
+            'representative_doc_type' => 'CC',
+            'representative_doc_number' => 'DEMO-2002',
         ]);
 
-        $response->assertRedirect();
+        $response->assertRedirect(route('account-applications.index'));
+        $this->assertDatabaseCount('accounts', 0);
+        $this->assertDatabaseHas('account_applications', ['customer_id' => null, 'family' => 'empresarial', 'status' => 'pending']);
+        $applicationId = (int) \DB::table('account_applications')->value('id');
+        $this->actingAs($usuario)->post(route('account-applications.approve', $applicationId))->assertRedirect(route('account-applications.index'));
         $this->assertDatabaseHas('accounts', ['customer_id' => $cliente->id, 'familia' => 'empresarial']);
-        $this->actingAs($usuario)->get(route('accounts.index'))
+        $this->actingAs($usuario)->get(route('accounts.index'))->assertSee('Empresarial');
+        $this->actingAs($usuario)->get(route('account-applications.index'))
             ->assertSee('Familia')
-            ->assertSee('Empresarial');
-        $this->actingAs($usuario)->get($response->headers->get('Location'))
-            ->assertSee('Familia: Empresarial');
+            ->assertSee('Demo Company SAS');
     }
 
     public function test_la_familia_personal_predeterminada_se_muestra_en_listado_y_detalle(): void
@@ -245,17 +254,6 @@ class VistaCuentasTest extends TestCase
             ->assertSee('Familia: Personal');
     }
 
-    public function test_el_detalle_muestra_controles_para_quien_puede_gestionar(): void
-    {
-        $usuario = $this->usuarioConPermisos(['manage-accounts', 'view-accounts']);
-        $cliente = Cliente::factory()->create();
-        $cuenta = $this->abrirCuenta($cliente->id, $usuario->id);
-
-        $response = $this->actingAs($usuario)->get(route('accounts.show', $cuenta->id()));
-
-        $response->assertOk()->assertSee('Bloquear')->assertSee('Desbloquear');
-    }
-
     public function test_el_detalle_muestra_formulario_deposito_solo_a_quien_puede_gestionar(): void
     {
         $manager = $this->usuarioConPermisos(['manage-accounts', 'view-accounts']);
@@ -270,6 +268,17 @@ class VistaCuentasTest extends TestCase
         $viewer = $this->usuarioConPermiso('view-accounts');
         $this->actingAs($viewer)->get(route('accounts.show', $account->id()))
             ->assertDontSee('Registrar depósito en efectivo');
+    }
+
+    public function test_el_detalle_muestra_controles_para_quien_puede_gestionar(): void
+    {
+        $usuario = $this->usuarioConPermisos(['manage-accounts', 'view-accounts']);
+        $cliente = Cliente::factory()->create();
+        $cuenta = $this->abrirCuenta($cliente->id, $usuario->id);
+
+        $response = $this->actingAs($usuario)->get(route('accounts.show', $cuenta->id()));
+
+        $response->assertOk()->assertSee('Bloquear')->assertSee('Desbloquear');
     }
 
     private function usuarioAdministrador(): User

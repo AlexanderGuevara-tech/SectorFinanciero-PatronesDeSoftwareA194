@@ -7,6 +7,7 @@ use App\Http\Controllers\ControladorDemoAdapters;
 use App\Http\Controllers\ControladorPanel;
 use App\Http\Controllers\ControladorPrestamos;
 use App\Http\Controllers\ControladorRoles;
+use App\Http\Controllers\ControladorSolicitudesCuenta;
 use App\Http\Controllers\ControladorTokensApi;
 use App\Http\Controllers\ControladorUsuarios;
 use Illuminate\Support\Facades\Route;
@@ -29,8 +30,11 @@ Route::middleware('auth')->group(function (): void {
     });
 
     Route::middleware('can:manage-accounts')->group(function (): void {
+        Route::get('/account-applications', [ControladorSolicitudesCuenta::class, 'index'])->name('account-applications.index');
         Route::get('/admin/adapters/demo', ControladorDemoAdapters::class)->name('admin.adapters.demo');
-        Route::post('/accounts', [ControladorCuentas::class, 'store'])->name('accounts.store');
+        Route::post('/accounts', [ControladorSolicitudesCuenta::class, 'store'])->name('accounts.store');
+        Route::post('/account-applications/{application}/approve', [ControladorSolicitudesCuenta::class, 'approve'])->name('account-applications.approve');
+        Route::post('/account-applications/{application}/reject', [ControladorSolicitudesCuenta::class, 'reject'])->name('account-applications.reject');
         Route::post('/accounts/{account}/block', [ControladorCuentas::class, 'block'])->name('accounts.block');
         Route::post('/accounts/{account}/unblock', [ControladorCuentas::class, 'unblock'])->name('accounts.unblock');
         Route::post('/accounts/{account}/deposits/cash', [ControladorCuentas::class, 'depositCash'])->name('accounts.deposit');

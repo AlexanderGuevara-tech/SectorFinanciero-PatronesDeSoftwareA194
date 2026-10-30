@@ -54,51 +54,26 @@
         {{-- Open account form (admin only) --}}
         @if ($puedeCrearCuenta)
             <section aria-labelledby="open-account-heading" class="mt-10 rounded-2xl border border-indigo-200 bg-indigo-50 p-6 dark:border-indigo-900 dark:bg-indigo-950/30">
-                <h2 id="open-account-heading" class="text-xl font-bold">Abrir nueva cuenta</h2>
-                <form method="POST" action="{{ route('accounts.store') }}" class="mt-5">
+                <h2 id="open-account-heading" class="text-xl font-bold">Solicitar apertura de cuenta</h2>
+                <p class="mt-2 text-sm text-indigo-900 dark:text-indigo-200">Simulación educativa con datos ficticios; no se realizan verificaciones de identidad. La cuenta se crea únicamente después de la aprobación.</p>
+                <p class="mt-2"><a class="font-semibold text-indigo-700 underline dark:text-indigo-300" href="{{ route('account-applications.index') }}">Ver solicitudes e historial de decisiones</a></p>
+                <form method="POST" action="{{ route('accounts.store') }}" class="mt-5 space-y-4">
                     @csrf
-                    <div class="flex flex-col gap-4 sm:flex-row sm:items-end">
-                        <div class="flex-1">
-                            <label for="tipo" class="block text-sm font-semibold text-indigo-900 dark:text-indigo-200">Tipo de cuenta</label>
-                            <select id="tipo" name="tipo" class="mt-2 block w-full rounded-lg border border-indigo-300 bg-white px-3 py-2 text-sm text-indigo-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-indigo-700 dark:bg-slate-800 dark:text-indigo-100">
-                                @foreach ($tiposCuenta as $tipoCuenta)
-                                    <option value="{{ $tipoCuenta['identificador'] }}">{{ $tipoCuenta['etiqueta'] }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="flex-1">
-                            <label for="familia" class="block text-sm font-semibold text-indigo-900 dark:text-indigo-200">Familia de cuenta</label>
-                            <select id="familia" name="familia" class="mt-2 block w-full rounded-lg border border-indigo-300 bg-white px-3 py-2 text-sm text-indigo-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-indigo-700 dark:bg-slate-800 dark:text-indigo-100">
-                                <option value="personal" @selected(old('familia', 'personal') === 'personal')>Personal</option>
-                                <option value="empresarial" @selected(old('familia') === 'empresarial')>Empresarial</option>
-                            </select>
-                        </div>
-                        <div class="flex-1">
-                            <label for="customer_id" class="block text-sm font-semibold text-indigo-900 dark:text-indigo-200">Cliente</label>
-                            <select id="customer_id" name="customer_id" class="mt-2 block w-full rounded-lg border border-indigo-300 bg-white px-3 py-2 text-sm dark:border-indigo-700 dark:bg-slate-800">
-                                <option value="">Crear cliente nuevo abajo</option>
-                                @foreach ($clientes as $cliente)
-                                    <option value="{{ $cliente->id() }}">{{ $cliente->nombre() }} — {{ $cliente->tipoDocumento() }} {{ $cliente->numeroDocumento() }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-500 focus:outline-2 focus:outline-offset-2 focus:outline-indigo-600">
-                            Abrir cuenta
-                        </button>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <label class="text-sm font-semibold">Tipo de cuenta<select name="tipo" class="mt-2 block w-full rounded-lg border px-3 py-2">@foreach ($tiposCuenta as $tipoCuenta)<option value="{{ $tipoCuenta['identificador'] }}">{{ $tipoCuenta['etiqueta'] }}</option>@endforeach</select></label>
+                        <label class="text-sm font-semibold">Tipo de solicitante<select name="familia" class="mt-2 block w-full rounded-lg border px-3 py-2"><option value="personal">Persona natural</option><option value="empresarial">Empresa</option></select></label>
                     </div>
-                    @error('tipo')
-                        <p class="mt-2 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-                    @enderror
-                    @error('familia')
-                        <p class="mt-2 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-                    @enderror
-                    <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                        <input name="name" placeholder="Nombre del nuevo cliente" class="rounded-lg border border-indigo-300 px-3 py-2 text-sm">
-                        <select name="doc_type" class="rounded-lg border border-indigo-300 px-3 py-2 text-sm"><option>DNI</option><option>CC</option><option>RIF</option></select>
-                        <input name="doc_number" placeholder="Número de documento" class="rounded-lg border border-indigo-300 px-3 py-2 text-sm">
-                        <input name="email" type="email" placeholder="Correo (opcional)" class="rounded-lg border border-indigo-300 px-3 py-2 text-sm">
-                        <input name="phone" placeholder="Teléfono (opcional)" class="rounded-lg border border-indigo-300 px-3 py-2 text-sm">
-                    </div>
+                    <fieldset class="grid gap-3 rounded-xl border border-indigo-200 p-4 sm:grid-cols-2"><legend class="px-2 font-semibold">Datos de persona natural</legend>
+                        <input name="name" value="{{ old('name') }}" placeholder="Nombre completo" class="rounded-lg border px-3 py-2"><select name="doc_type" class="rounded-lg border px-3 py-2"><option value="CC">CC ficticio</option><option value="DNI">DNI ficticio</option><option value="RIF">RIF ficticio</option></select><input name="doc_number" value="{{ old('doc_number') }}" placeholder="Documento ficticio" class="rounded-lg border px-3 py-2">
+                    </fieldset>
+                    <fieldset class="grid gap-3 rounded-xl border border-indigo-200 p-4 sm:grid-cols-2"><legend class="px-2 font-semibold">Datos demostrativos de empresa y representante</legend>
+                        <input name="company_name" value="{{ old('company_name') }}" placeholder="Razón social ficticia" class="rounded-lg border px-3 py-2"><input name="company_doc_type" value="{{ old('company_doc_type', 'NIT demo') }}" placeholder="Tipo de identificación empresarial" class="rounded-lg border px-3 py-2"><input name="company_doc_number" value="{{ old('company_doc_number') }}" placeholder="Identificación empresarial ficticia" class="rounded-lg border px-3 py-2"><input name="representative_name" value="{{ old('representative_name') }}" placeholder="Nombre del representante" class="rounded-lg border px-3 py-2"><select name="representative_doc_type" class="rounded-lg border px-3 py-2"><option value="CC">CC ficticio</option><option value="DNI">DNI ficticio</option><option value="RIF">RIF ficticio</option></select><input name="representative_doc_number" value="{{ old('representative_doc_number') }}" placeholder="Documento ficticio del representante" class="rounded-lg border px-3 py-2">
+                    </fieldset>
+                    <div class="grid gap-3 sm:grid-cols-2"><input name="email" type="email" value="{{ old('email') }}" placeholder="Correo de contacto (opcional)" class="rounded-lg border px-3 py-2"><input name="phone" value="{{ old('phone') }}" placeholder="Teléfono de contacto (opcional)" class="rounded-lg border px-3 py-2"></div>
+                    <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white">Enviar solicitud para revisión</button>
+                    @foreach (['tipo', 'familia', 'name', 'doc_type', 'doc_number', 'company_name', 'company_doc_type', 'company_doc_number', 'representative_name', 'representative_doc_type', 'representative_doc_number'] as $field)
+                        @error($field)<p class="text-sm text-red-600">{{ $message }}</p>@enderror
+                    @endforeach
                 </form>
             </section>
         @endif

@@ -22,19 +22,22 @@ class ManageAccountsGateTest extends TestCase
         $this->artisan('migrate');
 
         $usuario = $this->usuarioConPermiso('manage-accounts');
-        $cliente = Cliente::factory()->create();
 
         $response = $this->actingAs($usuario)->post(route('accounts.store'), [
             'tipo' => 'savings',
-            'customer_id' => $cliente->id,
+            'familia' => 'personal',
+            'name' => 'Demo Applicant',
+            'doc_type' => 'CC',
+            'doc_number' => 'DEMO-3001',
         ]);
 
-        $response->assertRedirect();
-        $this->assertDatabaseHas('accounts', [
-            'customer_id' => $cliente->id,
-            'operado_por' => $usuario->id,
-            'tipo' => 'savings',
+        $response->assertRedirect(route('account-applications.index'));
+        $this->assertDatabaseHas('account_applications', [
+            'applicant_type' => 'person',
+            'status' => 'pending',
+            'account_type' => 'savings',
         ]);
+        $this->assertDatabaseCount('accounts', 0);
     }
 
     public function test_usuario_sin_manage_accounts_es_denegado_en_escritura(): void

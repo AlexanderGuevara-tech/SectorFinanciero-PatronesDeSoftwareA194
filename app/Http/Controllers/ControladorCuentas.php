@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Application\Account\AbrirCuenta;
 use App\Application\Account\BloquearCuenta;
 use App\Application\Account\ConsultarSaldo;
 use App\Application\Account\DepositarEfectivo;
@@ -17,7 +16,6 @@ use App\Domain\Account\CatalogoTiposCuenta;
 use App\Domain\Account\DefinicionTipoCuenta;
 use App\Domain\Account\RepositorioCuentas;
 use App\Domain\Customer\RepositorioClientes;
-use App\Http\Requests\PeticionAbrirCuenta;
 use App\Http\Requests\PeticionDepositarEfectivo;
 use App\Http\Requests\PeticionReversarTransferencia;
 use App\Http\Requests\PeticionTransferirFondos;
@@ -29,7 +27,6 @@ class ControladorCuentas extends Controller
 {
     public function __construct(
         private ListarCuentas $listarCuentas,
-        private AbrirCuenta $abrirCuenta,
         private ConsultarSaldo $consultarSaldo,
         private BloquearCuenta $bloquearCuenta,
         private DesbloquearCuenta $desbloquearCuenta,
@@ -140,18 +137,6 @@ class ControladorCuentas extends Controller
             'usuario' => $usuario->load('roles'),
             'puedeCrearCuenta' => $usuario->can('manage-accounts'),
         ]);
-    }
-
-    public function store(PeticionAbrirCuenta $request): RedirectResponse
-    {
-        $cuenta = $this->abrirCuenta->ejecutar(
-            tipo: $request->validated('tipo'),
-            customerId: $request->validated('customer_id'),
-            operadoPorId: auth()->id(),
-            familia: $request->validated('familia'),
-        );
-
-        return redirect()->route('accounts.show', $cuenta->id())->with('exito', 'Cuenta abierta correctamente.');
     }
 
     public function show(int $account): View
