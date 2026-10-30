@@ -14,6 +14,7 @@ final class RepositorioOperacionesEloquent implements RepositorioOperaciones
         return $record === null ? null : [
             'kind' => $record->kind, 'currency' => $record->currency, 'actor_id' => (int) $record->actor_id,
             'source_account_id' => (int) $record->source_account_id, 'destination_account_id' => (int) $record->destination_account_id,
+            'receipt_number' => $record->receipt_number ?? null,
         ];
     }
 

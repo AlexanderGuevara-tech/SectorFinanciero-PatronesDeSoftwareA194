@@ -13,6 +13,17 @@
             </div>
         @endif
 
+        @if ($errors->any())
+            <section aria-labelledby="error-summary-heading" role="alert" tabindex="-1" class="mt-6 rounded-2xl border border-red-300 bg-red-50 p-4 text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">
+                <h2 id="error-summary-heading" class="font-bold">No se pudo completar la operación</h2>
+                <ul class="mt-2 list-disc pl-5">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+
         <section aria-labelledby="balance-heading" class="mt-10 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
             <h2 id="balance-heading" class="text-xl font-bold">Saldo</h2>
             <p class="mt-4 text-4xl font-mono font-bold text-slate-900 dark:text-slate-100">{{ $moneda }} {{ $saldo }}</p>
@@ -21,6 +32,28 @@
         </section>
 
         @if ($usuario->can('manage-accounts'))
+            <section aria-labelledby="deposit-heading" class="mt-6 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+                <h2 id="deposit-heading" class="text-xl font-bold">Registrar depósito en efectivo</h2>
+                <form method="POST" action="{{ route('accounts.deposit', $cuentaId) }}" class="mt-4 grid gap-4 sm:grid-cols-2">
+                    @csrf
+                    <label class="grid gap-2 text-sm font-medium" for="deposit-amount">Monto
+                        <input id="deposit-amount" name="amount" inputmode="decimal" pattern="[0-9]+\.[0-9]{2}" required class="rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-800">
+                    </label>
+                    <label class="grid gap-2 text-sm font-medium" for="deposit-currency">Moneda
+                        <select id="deposit-currency" name="currency" required class="rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-800">
+                            <option value="COP">COP</option>
+                            <option value="USD">USD</option>
+                        </select>
+                    </label>
+                    <label class="grid gap-2 text-sm font-medium" for="receipt-number">Número de recibo
+                        <input id="receipt-number" name="receipt_number" maxlength="100" required class="rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-800">
+                    </label>
+                    <label class="grid gap-2 text-sm font-medium" for="request-key">Clave de solicitud
+                        <input id="request-key" name="request_key" maxlength="191" required value="{{ (string) \Illuminate\Support\Str::uuid() }}" class="rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-800">
+                    </label>
+                    <button type="submit" class="w-fit rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 focus:outline-2 focus:outline-offset-2 focus:outline-indigo-600">Registrar depósito</button>
+                </form>
+            </section>
             <section aria-labelledby="actions-heading" class="mt-6 flex gap-4">
                 <h2 id="actions-heading" class="sr-only">Acciones</h2>
                 <form method="POST" action="{{ route('accounts.block', $cuentaId) }}">

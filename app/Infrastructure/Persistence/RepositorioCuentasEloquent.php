@@ -2,12 +2,14 @@
 
 namespace App\Infrastructure\Persistence;
 
+use App\Application\Account\TipoFalloOperacion;
 use App\Domain\Account\Cuenta as CuentaDominio;
 use App\Domain\Account\EstadoCuenta;
 use App\Domain\Account\FabricaPaquetesCuentas;
 use App\Domain\Account\Moneda;
 use App\Domain\Account\RepositorioCuentas;
 use App\Domain\Customer\Cliente as ClienteDominio;
+use Illuminate\Support\Facades\DB;
 
 final class RepositorioCuentasEloquent implements RepositorioCuentas
 {
@@ -33,6 +35,39 @@ final class RepositorioCuentasEloquent implements RepositorioCuentas
         if ($cuenta->id() === null) {
             $cuenta->asignarId($modelo->id);
         }
+    }
+
+    public function debitarYAbonarEfectivo(int $sourceId, int $destinationId, string $amount, string $currency): ?TipoFalloOperacion
+    {
+        if ($sourceId <= 0 || $sourceId === $destinationId) {
+            return TipoFalloOperacion::InvalidFundingAccount;
+        }
+
+        $accounts = DB::table('accounts')->whereIn('id', [$sourceId, $destinationId])
+            ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+        $source = $accounts->get($sourceId);
+        $destination = $accounts->get($destinationId);
+
+        if ($source === null || ! $source->es_interna || $source->estado !== 'activa'
+            || $source->moneda !== $currency) {
+            return TipoFalloOperacion::InvalidFundingAccount;
+        }
+        if (bccomp((string) $source->saldo, $amount, 2) < 0) {
+            return TipoFalloOperacion::InsufficientBalance;
+        }
+        if ($destination === null || $destination->es_interna || $destination->customer_id === null
+            || $destination->estado !== 'activa' || $destination->moneda !== $currency) {
+            return TipoFalloOperacion::AccountNotFound;
+        }
+
+        DB::table('accounts')->where('id', $sourceId)->update([
+            'saldo' => bcsub((string) $source->saldo, $amount, 2), 'updated_at' => now(),
+        ]);
+        DB::table('accounts')->where('id', $destinationId)->update([
+            'saldo' => bcadd((string) $destination->saldo, $amount, 2), 'updated_at' => now(),
+        ]);
+
+        return null;
     }
 
     public function porId(int $id): ?CuentaDominio

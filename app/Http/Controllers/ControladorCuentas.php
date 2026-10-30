@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Application\Account\AbrirCuenta;
 use App\Application\Account\BloquearCuenta;
 use App\Application\Account\ConsultarSaldo;
+use App\Application\Account\DepositarEfectivo;
+use App\Application\Account\DepositarEfectivoDTO;
 use App\Application\Account\DesbloquearCuenta;
 use App\Application\Account\ListarCuentas;
 use App\Application\Account\ReversarTransferencia;
@@ -16,6 +18,7 @@ use App\Domain\Account\DefinicionTipoCuenta;
 use App\Domain\Account\RepositorioCuentas;
 use App\Domain\Customer\RepositorioClientes;
 use App\Http\Requests\PeticionAbrirCuenta;
+use App\Http\Requests\PeticionDepositarEfectivo;
 use App\Http\Requests\PeticionReversarTransferencia;
 use App\Http\Requests\PeticionTransferirFondos;
 use App\Models\User;
@@ -215,6 +218,32 @@ class ControladorCuentas extends Controller
 
         return redirect()->route('accounts.show', $request->validated('source_account_id'))
             ->with('exito', 'Transfer completed successfully.');
+    }
+
+    public function depositCash(PeticionDepositarEfectivo $request, int $account, DepositarEfectivo $depositar): RedirectResponse
+    {
+        $result = $depositar->ejecutar(new DepositarEfectivoDTO(
+            actorId: (int) auth()->id(),
+            destinationAccountId: $account,
+            currency: $request->validated('currency'),
+            amount: $request->validated('amount'),
+            receiptNumber: $request->validated('receipt_number'),
+            requestKey: $request->validated('request_key'),
+        ));
+
+        if (! $result->isCommitted()) {
+            $failureMessage = match ($result->failure) {
+                TipoFalloOperacion::InsufficientBalance => 'No hay fondos suficientes en la cuenta de origen.',
+                TipoFalloOperacion::InvalidFundingAccount => 'La cuenta de origen configurada no es válida para este depósito.',
+                TipoFalloOperacion::CurrencyMismatch => 'La moneda del depósito no coincide con la de la cuenta.',
+                TipoFalloOperacion::AccountNotFound => 'No se encontró la cuenta para realizar el depósito.',
+                default => 'No se pudo registrar el depósito. Verificá los datos y el estado de las cuentas.',
+            };
+
+            return back()->withErrors(['operation' => $failureMessage]);
+        }
+
+        return redirect()->route('accounts.show', $account)->with('exito', 'Cash deposit recorded successfully.');
     }
 
     public function reverse(PeticionReversarTransferencia $request, int $transaction): RedirectResponse

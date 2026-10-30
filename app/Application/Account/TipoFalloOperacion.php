@@ -19,4 +19,5 @@ enum TipoFalloOperacion: string
     case KycRejected = 'kyc_rejected';
     case FraudSuspected = 'fraud_suspected';
     case TransferLimitExceeded = 'transfer_limit_exceeded';
+    case InvalidFundingAccount = 'invalid_funding_account';
 }

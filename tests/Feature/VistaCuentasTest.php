@@ -256,6 +256,22 @@ class VistaCuentasTest extends TestCase
         $response->assertOk()->assertSee('Bloquear')->assertSee('Desbloquear');
     }
 
+    public function test_el_detalle_muestra_formulario_deposito_solo_a_quien_puede_gestionar(): void
+    {
+        $manager = $this->usuarioConPermisos(['manage-accounts', 'view-accounts']);
+        $customer = Cliente::factory()->create();
+        $account = $this->abrirCuenta($customer->id, $manager->id);
+
+        $this->actingAs($manager)->get(route('accounts.show', $account->id()))
+            ->assertSee('Registrar depósito en efectivo')
+            ->assertSee('receipt_number', false)
+            ->assertSee('request_key', false);
+
+        $viewer = $this->usuarioConPermiso('view-accounts');
+        $this->actingAs($viewer)->get(route('accounts.show', $account->id()))
+            ->assertDontSee('Registrar depósito en efectivo');
+    }
+
     private function usuarioAdministrador(): User
     {
         $usuario = User::factory()->create();
