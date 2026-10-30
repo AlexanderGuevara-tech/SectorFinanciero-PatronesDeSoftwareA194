@@ -7,6 +7,7 @@ use App\Http\Controllers\ControladorDemoAdapters;
 use App\Http\Controllers\ControladorPanel;
 use App\Http\Controllers\ControladorPrestamos;
 use App\Http\Controllers\ControladorRoles;
+use App\Http\Controllers\ControladorTokensApi;
 use App\Http\Controllers\ControladorUsuarios;
 use Illuminate\Support\Facades\Route;
 
@@ -19,6 +20,7 @@ Route::middleware('guest')->group(function (): void {
 
 Route::middleware('auth')->group(function (): void {
     Route::get('/dashboard', ControladorPanel::class)->name('dashboard');
+    Route::get('/admin/tokens-api', ControladorTokensApi::class)->middleware('can:manage-accounts')->name('admin.api-tokens');
     Route::get('/loans/{loan}', [ControladorPrestamos::class, 'show'])->name('loans.show');
 
     Route::middleware('can:view-accounts')->group(function (): void {

@@ -24,6 +24,26 @@ class AdminNavegacionTest extends TestCase
             ->assertSee('Roles');
     }
 
+    public function test_usuario_con_manage_accounts_ve_enlace_a_tokens_api(): void
+    {
+        $admin = $this->usuarioConPermiso('manage-accounts');
+
+        $response = $this->actingAs($admin)->get(route('dashboard'));
+
+        $response->assertSee(route('admin.api-tokens'), false)
+            ->assertSee('Tokens de API');
+    }
+
+    public function test_usuario_sin_manage_accounts_no_ve_enlace_a_tokens_api(): void
+    {
+        $usuario = User::factory()->create();
+
+        $response = $this->actingAs($usuario)->get(route('dashboard'));
+
+        $response->assertDontSee(route('admin.api-tokens'), false)
+            ->assertDontSee('Tokens de API');
+    }
+
     public function test_usuario_sin_manage_users_no_ve_enlaces_admin_en_navegacion(): void
     {
         $usuario = User::factory()->create();
