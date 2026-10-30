@@ -7,10 +7,12 @@ use App\Application\Account\CanalSucursal;
 use App\Application\Account\CanalWeb;
 use App\Application\Account\PoliticaAutorizacion;
 use App\Application\Account\PoliticaValidacionExterna;
+use App\Application\Account\ProcesadorConMetricas;
 use App\Application\Account\ProcesadorConTrazabilidad;
 use App\Application\Account\ProcesadorControlado;
 use App\Application\Account\ProcesadorEstandar;
 use App\Application\Account\ProcesadorTransferencia;
+use App\Application\Account\ProcesadorTransferenciaDecorator;
 use App\Application\Account\RepositorioIdempotencia;
 use App\Application\Account\RepositorioLedger;
 use App\Application\Account\RepositorioOperaciones;
@@ -106,11 +108,68 @@ final class TransferProcessorTest extends TestCase
     }
 
     #[Test]
-    public function it_resolves_the_decorated_processor_from_the_application_container(): void
+    public function it_measures_processing_and_delegates_the_same_command_and_result(): void
+    {
+        $command = $this->command('metric-key');
+        $expected = ResultadoOperacion::committed(42);
+        $processor = $this->createMock(ProcesadorTransferencia::class);
+        $processor->expects($this->once())->method('ejecutar')->with($this->identicalTo($command))->willReturn($expected);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('info')->with(
+            'transfer.processing.duration',
+            $this->callback(static fn (array $context): bool => isset($context['duration_nanoseconds'])
+                && is_int($context['duration_nanoseconds'])
+                && $context['duration_nanoseconds'] >= 0),
+        );
+
+        $actual = (new ProcesadorConMetricas($processor, $logger))->ejecutar($command);
+
+        $this->assertSame($expected, $actual);
+    }
+
+    #[Test]
+    public function it_preserves_processor_exceptions_when_telemetry_fails(): void
+    {
+        $command = $this->command('metric-exception-key');
+        $expectedException = new RuntimeException('Processor failed');
+        $processor = $this->createMock(ProcesadorTransferencia::class);
+        $processor->expects($this->once())->method('ejecutar')->with($this->identicalTo($command))
+            ->willThrowException($expectedException);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('info')->willThrowException(new RuntimeException('Telemetry failed'));
+
+        try {
+            (new ProcesadorConMetricas($processor, $logger))->ejecutar($command);
+            $this->fail('The processor exception should be propagated.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame($expectedException, $exception);
+        }
+    }
+
+    #[Test]
+    public function it_keeps_a_committed_result_when_telemetry_fails(): void
+    {
+        $command = $this->command('metric-committed-key');
+        $expected = ResultadoOperacion::committed(43);
+        $processor = $this->createMock(ProcesadorTransferencia::class);
+        $processor->expects($this->once())->method('ejecutar')->with($this->identicalTo($command))->willReturn($expected);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('info')->willThrowException(new RuntimeException('Telemetry failed'));
+
+        $actual = (new ProcesadorConMetricas($processor, $logger))->ejecutar($command);
+
+        $this->assertSame($expected, $actual);
+    }
+
+    #[Test]
+    public function it_resolves_tracing_around_the_metrics_decorator_from_the_container(): void
     {
         $processor = $this->app->make(ProcesadorTransferencia::class);
+        $decoratedProcessor = (new \ReflectionProperty(ProcesadorTransferenciaDecorator::class, 'processor'))
+            ->getValue($processor);
 
         $this->assertInstanceOf(ProcesadorConTrazabilidad::class, $processor);
+        $this->assertInstanceOf(ProcesadorConMetricas::class, $decoratedProcessor);
     }
 
     #[Test]

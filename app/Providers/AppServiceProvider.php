@@ -6,6 +6,7 @@ use App\Application\Account\AlcanceClientes;
 use App\Application\Account\PoliticaAutorizacion;
 use App\Application\Account\PoliticaTransferencia;
 use App\Application\Account\PoliticaValidacionExterna;
+use App\Application\Account\ProcesadorConMetricas;
 use App\Application\Account\ProcesadorConTrazabilidad;
 use App\Application\Account\ProcesadorEstandar;
 use App\Application\Account\ProcesadorTransferencia;
@@ -85,7 +86,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(PuertoLimiteTransferencia::class, LimiteSimulado::class);
         $this->app->bind(PoliticaTransferencia::class, PoliticaValidacionExterna::class);
         $this->app->bind(ProcesadorTransferencia::class, fn ($app): ProcesadorTransferencia => new ProcesadorConTrazabilidad(
-            $app->make(ProcesadorEstandar::class),
+            new ProcesadorConMetricas(
+                $app->make(ProcesadorEstandar::class),
+                $app->make(LoggerInterface::class),
+            ),
             $app->make(LoggerInterface::class),
         ));
     }
