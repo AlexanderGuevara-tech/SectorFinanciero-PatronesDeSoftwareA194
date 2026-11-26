@@ -16,6 +16,7 @@ class AccountApplication extends Model
         'account_type',
         'family',
         'status',
+        'submitted_by',
         'account_id',
         'decision_reason',
         'decided_by',
@@ -38,6 +39,11 @@ class AccountApplication extends Model
     public function account(): BelongsTo
     {
         return $this->belongsTo(Cuenta::class, 'account_id');
+    }
+
+    public function submitter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'submitted_by');
     }
 
     public function reviewer(): BelongsTo

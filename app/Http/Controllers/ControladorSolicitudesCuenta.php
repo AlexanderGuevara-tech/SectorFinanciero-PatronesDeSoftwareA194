@@ -20,7 +20,11 @@ class ControladorSolicitudesCuenta extends Controller
             ->latest()
             ->get();
 
-        return view('account-applications.index', ['applications' => $applications]);
+        return view('account-applications.index', [
+            'applications' => $applications,
+            'navegacion' => ControladorPanel::navegacion(),
+            'usuario' => auth()->user()->load('roles'),
+        ]);
     }
 
     public function store(PeticionSolicitudCuenta $request): RedirectResponse
@@ -53,6 +57,7 @@ class ControladorSolicitudesCuenta extends Controller
             'account_type' => $data['tipo'],
             'family' => $data['familia'],
             'status' => 'pending',
+            'submitted_by' => auth()->id(),
         ]);
 
         return redirect()->route('account-applications.index')->with('exito', 'Solicitud enviada a revisión.');
@@ -63,6 +68,7 @@ class ControladorSolicitudesCuenta extends Controller
         DB::transaction(function () use ($application, $abrirCuenta): void {
             $accountApplication = AccountApplication::query()->lockForUpdate()->findOrFail($application);
             $this->ensurePending($accountApplication);
+            $this->ensureIndependentReviewer($accountApplication);
 
             $applicant = $accountApplication->applicant_data;
             $documentType = $accountApplication->applicant_type === 'company' ? $applicant['company_doc_type'] : $applicant['doc_type'];
@@ -109,6 +115,7 @@ class ControladorSolicitudesCuenta extends Controller
         DB::transaction(function () use ($application): void {
             $accountApplication = AccountApplication::query()->lockForUpdate()->findOrFail($application);
             $this->ensurePending($accountApplication);
+            $this->ensureIndependentReviewer($accountApplication);
             $accountApplication->update([
                 'status' => 'rejected',
                 'decision_reason' => request()->string('reason')->toString(),
@@ -124,6 +131,16 @@ class ControladorSolicitudesCuenta extends Controller
     {
         if ($application->status !== 'pending') {
             throw ValidationException::withMessages(['application' => 'Only pending applications can be decided.']);
+        }
+    }
+
+    /**
+     * Enforce maker-checker: the submitter of an application cannot decide it.
+     */
+    private function ensureIndependentReviewer(AccountApplication $application): void
+    {
+        if ($application->submitted_by !== null && (int) $application->submitted_by === (int) auth()->id()) {
+            throw ValidationException::withMessages(['application' => 'No puede decidir una solicitud que usted mismo registró; se requiere un revisor distinto.']);
         }
     }
 }

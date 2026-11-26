@@ -40,8 +40,8 @@ class EmptyStateCopyTest extends TestCase
 
     public function test_con_cuentas_persistidas_se_muestra_lista(): void
     {
-        $usuario = $this->usuarioConPermiso('view-accounts');
         $cliente = Cliente::factory()->create();
+        $usuario = $this->usuarioConPermiso('view-accounts', $cliente->id);
         $this->abrirCuenta($cliente->id, $usuario->id, 'savings');
 
         $response = $this->actingAs($usuario)->get(route('accounts.index', ['cliente' => $cliente->id]));
@@ -52,9 +52,9 @@ class EmptyStateCopyTest extends TestCase
             ->assertSee('COP');
     }
 
-    private function usuarioConPermiso(string $nombrePermiso): User
+    private function usuarioConPermiso(string $nombrePermiso, ?int $customerId = null): User
     {
-        $usuario = User::factory()->create();
+        $usuario = User::factory()->create(['customer_id' => $customerId]);
         $rol = Role::create(['name' => 'empty-state-'.uniqid()]);
         $permiso = Permission::firstOrCreate(['name' => $nombrePermiso], ['description' => $nombrePermiso]);
         $rol->permissions()->attach($permiso);

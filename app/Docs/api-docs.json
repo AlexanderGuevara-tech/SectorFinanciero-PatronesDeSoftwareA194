@@ -1,120 +1,266 @@
 {
-  "openapi": "3.0.0",
-  "info": {
-    "title": "Banco Core",
-    "description": "Banco Core web and API endpoints. Browser transfers retain session and CSRF protection; API transfers use Sanctum Bearer tokens.",
-    "version": "1.0.0"
-  },
-  "servers": [{"url": "/"}],
-  "paths": {
-    "/accounts/transfer": {
-      "post": {
-        "tags": ["Accounts"],
-        "summary": "Transfer funds using the browser session",
-        "description": "Browser-facing POST route in Laravel's web middleware group. It requires an authenticated session and the manage-accounts permission. Submit a valid CSRF token in X-CSRF-TOKEN; do not disable CSRF protection. Validation failures and transfer failures redirect back with session errors, while committed transfers redirect to the source account.",
-        "operationId": "transferAccountFundsWeb",
-        "parameters": [{"name": "X-CSRF-TOKEN", "in": "header", "description": "CSRF token for the current web session.", "required": true, "schema": {"type": "string"}}],
-        "requestBody": {
-          "required": true,
-          "content": {"application/json": {"schema": {
-            "required": ["source_account_id", "destination_account_id", "currency", "amount", "request_key"],
-            "properties": {
-              "source_account_id": {"type": "integer", "example": 12},
-              "destination_account_id": {"type": "integer", "example": 24},
-              "currency": {"type": "string", "enum": ["COP", "USD"], "example": "COP"},
-              "amount": {"type": "string", "pattern": "^\\d+\\.\\d{2}$", "example": "25.00"},
-              "request_key": {"type": "string", "maxLength": 255, "example": "transfer-request-123"}
+    "openapi": "3.0.0",
+    "info": {
+        "title": "Banco Core",
+        "description": "Banco Core web and API endpoints. Browser transfers retain session and CSRF protection; API transfers use Sanctum Bearer tokens.",
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "/"
+        }
+    ],
+    "paths": {
+        "/api/accounts/transfer": {
+            "post": {
+                "tags": [
+                    "Accounts"
+                ],
+                "summary": "Transfer funds between accounts using a bearer token",
+                "description": "Stateless JSON transfer endpoint. Requires a valid Sanctum Bearer token with transfer:execute ability and the manage-accounts permission. The actor is always the token owner. Idempotent retries with the same payload and request_key return the original transaction.",
+                "operationId": "transferAccountFunds",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "source_account_id",
+                                    "destination_account_id",
+                                    "currency",
+                                    "amount",
+                                    "request_key"
+                                ],
+                                "properties": {
+                                    "source_account_id": {
+                                        "type": "integer",
+                                        "example": 12
+                                    },
+                                    "destination_account_id": {
+                                        "type": "integer",
+                                        "example": 24
+                                    },
+                                    "currency": {
+                                        "type": "string",
+                                        "example": "COP",
+                                        "enum": [
+                                            "COP",
+                                            "USD"
+                                        ]
+                                    },
+                                    "amount": {
+                                        "type": "string",
+                                        "pattern": "^\\d+\\.\\d{2}$",
+                                        "example": "25.00"
+                                    },
+                                    "request_key": {
+                                        "type": "string",
+                                        "example": "transfer-request-123",
+                                        "maxLength": 255
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Transfer committed or idempotent replay; response includes transaction_id."
+                    },
+                    "401": {
+                        "description": "Bearer token is missing, invalid, expired, or revoked."
+                    },
+                    "403": {
+                        "description": "Token user lacks manage-accounts permission."
+                    },
+                    "404": {
+                        "description": "An account does not exist or is outside the operator scope."
+                    },
+                    "409": {
+                        "description": "The idempotency key was reused with a different payload."
+                    },
+                    "422": {
+                        "description": "Request validation failed or transfer was rejected by a business rule."
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumBearer": []
+                    }
+                ]
+            }
+        },
+        "/accounts/transfer": {
+            "post": {
+                "tags": [
+                    "Accounts"
+                ],
+                "summary": "Transfer funds using the browser session",
+                "description": "Browser-facing POST route in Laravel's web middleware group. It requires an authenticated session and the manage-accounts permission. Submit a valid CSRF token in X-CSRF-TOKEN; do not disable CSRF protection. Validation failures and transfer failures redirect back with session errors, while committed transfers redirect to the source account.",
+                "operationId": "transferAccountFundsWeb",
+                "parameters": [
+                    {
+                        "name": "X-CSRF-TOKEN",
+                        "in": "header",
+                        "description": "CSRF token for the current web session.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "source_account_id",
+                                    "destination_account_id",
+                                    "currency",
+                                    "amount",
+                                    "request_key"
+                                ],
+                                "properties": {
+                                    "source_account_id": {
+                                        "type": "integer",
+                                        "example": 12
+                                    },
+                                    "destination_account_id": {
+                                        "type": "integer",
+                                        "example": 24
+                                    },
+                                    "currency": {
+                                        "type": "string",
+                                        "example": "COP",
+                                        "enum": [
+                                            "COP",
+                                            "USD"
+                                        ]
+                                    },
+                                    "amount": {
+                                        "type": "string",
+                                        "pattern": "^\\d+\\.\\d{2}$",
+                                        "example": "25.00"
+                                    },
+                                    "request_key": {
+                                        "type": "string",
+                                        "example": "transfer-request-123",
+                                        "maxLength": 255
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "302": {
+                        "description": "Browser redirect after a committed transfer, or back with validation/operation errors. Unauthenticated requests redirect to login."
+                    },
+                    "403": {
+                        "description": "Authenticated session lacks manage-accounts permission."
+                    },
+                    "419": {
+                        "description": "CSRF token is missing or invalid."
+                    }
+                },
+                "security": [
+                    {
+                        "sessionCookie": []
+                    }
+                ]
+            }
+        },
+        "/api/tokens": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Issue a student API Bearer token",
+                "description": "Requires an authenticated browser session, the manage-accounts permission, and a valid Laravel CSRF token. The returned plaintext token is shown only once. Use it as a Bearer token for stateless API calls.",
+                "operationId": "issueStudentApiToken",
+                "parameters": [
+                    {
+                        "name": "X-CSRF-TOKEN",
+                        "in": "header",
+                        "description": "CSRF token for the authenticated browser session.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Token issued; response contains token and token_type."
+                    },
+                    "302": {
+                        "description": "No authenticated browser session; redirects to login."
+                    },
+                    "403": {
+                        "description": "Authenticated session lacks manage-accounts permission."
+                    },
+                    "419": {
+                        "description": "CSRF token is missing or invalid."
+                    }
+                },
+                "security": [
+                    {
+                        "sessionCookie": []
+                    }
+                ]
+            }
+        },
+        "/api/tokens/current": {
+            "delete": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Revoke the current Bearer token",
+                "description": "Revokes only the Sanctum token used to authenticate this request.",
+                "operationId": "revokeCurrentStudentApiToken",
+                "responses": {
+                    "200": {
+                        "description": "Current token revoked."
+                    },
+                    "401": {
+                        "description": "Bearer token is missing, invalid, expired, or revoked."
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumBearer": []
+                    }
+                ]
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "sanctumBearer": {
+                "type": "http",
+                "description": "Token issued through the session- and CSRF-protected POST /api/tokens endpoint. Requires transfer:execute ability and manage-accounts permission.",
+                "bearerFormat": "Sanctum personal access token",
+                "scheme": "bearer"
             },
-            "type": "object"
-          }}}
-        },
-        "responses": {
-          "302": {"description": "Browser redirect after a committed transfer, or back with validation/operation errors. Unauthenticated requests redirect to login."},
-          "403": {"description": "Authenticated session lacks manage-accounts permission."},
-          "419": {"description": "CSRF token is missing or invalid."}
-        },
-        "security": [{"sessionCookie": []}]
-      }
+            "sessionCookie": {
+                "type": "apiKey",
+                "description": "Authenticated Laravel web session cookie (the default derived from APP_NAME); it may be overridden by SESSION_COOKIE. The user must also have the manage-accounts permission.",
+                "name": "sistema-bancario-core-session",
+                "in": "cookie"
+            }
+        }
     },
-    "/api/accounts/transfer": {
-      "post": {
-        "tags": ["Accounts"],
-        "summary": "Transfer funds between accounts using a bearer token",
-        "description": "Stateless JSON transfer endpoint. Requires a valid Sanctum Bearer token with transfer:execute ability and the manage-accounts permission. The actor is always the token owner. Idempotent retries with the same payload and request_key return the original transaction.",
-        "operationId": "transferAccountFunds",
-        "requestBody": {
-          "required": true,
-          "content": {"application/json": {"schema": {
-            "required": ["source_account_id", "destination_account_id", "currency", "amount", "request_key"],
-            "properties": {
-              "source_account_id": {"type": "integer", "example": 12},
-              "destination_account_id": {"type": "integer", "example": 24},
-              "currency": {"type": "string", "enum": ["COP", "USD"], "example": "COP"},
-              "amount": {"type": "string", "pattern": "^\\d+\\.\\d{2}$", "example": "25.00"},
-              "request_key": {"type": "string", "maxLength": 255, "example": "transfer-request-123"}
-            },
-            "type": "object"
-          }}}
+    "tags": [
+        {
+            "name": "Accounts",
+            "description": "Accounts"
         },
-        "responses": {
-          "201": {"description": "Transfer committed or idempotent replay; response includes transaction_id."},
-          "401": {"description": "Bearer token is missing, invalid, expired, or revoked."},
-          "403": {"description": "Token user lacks manage-accounts permission."},
-          "404": {"description": "An account does not exist or is outside the operator scope."},
-          "409": {"description": "The idempotency key was reused with a different payload."},
-          "422": {"description": "Request validation failed or transfer was rejected by a business rule."}
-        },
-        "security": [{"sanctumBearer": []}]
-      }
-    },
-    "/api/tokens": {
-      "post": {
-        "tags": ["Authentication"],
-        "summary": "Issue a student API Bearer token",
-        "description": "Requires an authenticated browser session, the manage-accounts permission, and a valid Laravel CSRF token. The returned plaintext token is shown only once. Use it as a Bearer token for stateless API calls.",
-        "operationId": "issueStudentApiToken",
-        "parameters": [{"name": "X-CSRF-TOKEN", "in": "header", "description": "CSRF token for the authenticated browser session.", "required": true, "schema": {"type": "string"}}],
-        "responses": {
-          "201": {"description": "Token issued; response contains token and token_type."},
-          "302": {"description": "No authenticated browser session; redirects to login."},
-          "403": {"description": "Authenticated session lacks manage-accounts permission."},
-          "419": {"description": "CSRF token is missing or invalid."}
-        },
-        "security": [{"sessionCookie": []}]
-      }
-    },
-    "/api/tokens/current": {
-      "delete": {
-        "tags": ["Authentication"],
-        "summary": "Revoke the current Bearer token",
-        "description": "Revokes only the Sanctum token used to authenticate this request.",
-        "operationId": "revokeCurrentStudentApiToken",
-        "responses": {
-          "200": {"description": "Current token revoked."},
-          "401": {"description": "Bearer token is missing, invalid, expired, or revoked."}
-        },
-        "security": [{"sanctumBearer": []}]
-      }
-    }
-  },
-  "components": {
-    "securitySchemes": {
-      "sessionCookie": {
-        "type": "apiKey",
-        "description": "Authenticated Laravel web session cookie; token issuance also requires manage-accounts permission and CSRF verification.",
-        "name": "sistema-bancario-core-session",
-        "in": "cookie"
-      },
-      "sanctumBearer": {
-        "type": "http",
-        "scheme": "bearer",
-        "bearerFormat": "Sanctum personal access token",
-        "description": "Issued through the session- and CSRF-protected POST /api/tokens endpoint. Requires transfer:execute ability and manage-accounts permission."
-      }
-    }
-  },
-  "tags": [
-    {"name": "Accounts", "description": "Accounts"},
-    {"name": "Authentication", "description": "Authentication"}
-  ]
+        {
+            "name": "Authentication",
+            "description": "Authentication"
+        }
+    ]
 }

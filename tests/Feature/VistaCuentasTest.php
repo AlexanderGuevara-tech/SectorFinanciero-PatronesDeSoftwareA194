@@ -231,11 +231,12 @@ class VistaCuentasTest extends TestCase
         $this->assertDatabaseCount('accounts', 0);
         $this->assertDatabaseHas('account_applications', ['customer_id' => null, 'family' => 'empresarial', 'status' => 'pending']);
         $applicationId = (int) \DB::table('account_applications')->value('id');
-        $this->actingAs($usuario)->post(route('account-applications.approve', $applicationId))->assertRedirect(route('account-applications.index'));
+        $revisor = $this->usuarioConPermisos(['manage-accounts', 'view-accounts']);
+        $this->actingAs($revisor)->post(route('account-applications.approve', $applicationId))->assertRedirect(route('account-applications.index'));
         $this->assertDatabaseHas('accounts', ['customer_id' => $cliente->id, 'familia' => 'empresarial']);
         $this->actingAs($usuario)->get(route('accounts.index'))->assertSee('Empresarial');
-        $this->actingAs($usuario)->get(route('account-applications.index'))
-            ->assertSee('Familia')
+        $this->actingAs($usuario)->get(route('account-applications.index'))->assertOk()
+            ->assertSee('Empresarial')
             ->assertSee('Demo Company SAS');
     }
 

@@ -30,6 +30,9 @@ final class CuentaBuilder
 
     private bool $isInternal = false;
 
+    /**
+     * Establece el saldo inicial de la cuenta.
+     */
     public function withBalance(string $balance): self
     {
         $this->balance = $balance;
@@ -37,6 +40,9 @@ final class CuentaBuilder
         return $this;
     }
 
+    /**
+     * Establece la moneda de la cuenta.
+     */
     public function withCurrency(Moneda $currency): self
     {
         $this->currency = $currency;
@@ -44,6 +50,9 @@ final class CuentaBuilder
         return $this;
     }
 
+    /**
+     * Establece el estado de la cuenta.
+     */
     public function withStatus(EstadoCuenta $status): self
     {
         $this->status = $status;
@@ -51,6 +60,9 @@ final class CuentaBuilder
         return $this;
     }
 
+    /**
+     * Establece el tipo de cuenta.
+     */
     public function withType(string $type): self
     {
         $this->type = $type;
@@ -58,6 +70,9 @@ final class CuentaBuilder
         return $this;
     }
 
+    /**
+     * Establece el cliente para la cuenta.
+     */
     public function forCustomer(int $customerId): self
     {
         $this->customerId = $customerId;
@@ -65,6 +80,9 @@ final class CuentaBuilder
         return $this;
     }
 
+    /**
+     * Establece el operador que realiza la acción.
+     */
     public function operatedBy(?int $operatorId): self
     {
         $this->operatorId = $operatorId;
@@ -72,6 +90,9 @@ final class CuentaBuilder
         return $this;
     }
 
+    /**
+     * Establece el productor
+     */
     public function withProduct(CuentaProducto $product): self
     {
         $this->product = $product;
@@ -79,6 +100,7 @@ final class CuentaBuilder
         return $this;
     }
 
+    // Establece la familia de la cuenta.
     public function withFamily(string $family): self
     {
         $this->family = $family;

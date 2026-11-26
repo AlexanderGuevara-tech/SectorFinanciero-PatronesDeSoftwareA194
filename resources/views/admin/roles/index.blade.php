@@ -27,7 +27,7 @@
         @else
             <section aria-labelledby="roles-heading" class="mt-10">
                 <h2 id="roles-heading" class="sr-only">Roles registrados</h2>
-                <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" tabindex="0" role="region" aria-label="Tabla de roles; desplazate horizontalmente para ver todas las columnas">
                     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                         <thead class="bg-slate-50 dark:bg-slate-800/50">
                             <tr>

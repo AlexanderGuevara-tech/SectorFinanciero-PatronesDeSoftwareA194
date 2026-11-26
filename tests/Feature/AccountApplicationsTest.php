@@ -13,6 +13,42 @@ class AccountApplicationsTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_account_application_form_has_associated_labels_and_type_specific_groups(): void
+    {
+        $reviewer = $this->reviewer();
+
+        $this->actingAs($reviewer)->get(route('accounts.index'))
+            ->assertOk()
+            ->assertSee('for="applicant-name"', false)
+            ->assertSee('for="applicant-email"', false)
+            ->assertSee('for="applicant-phone"', false)
+            ->assertSee('id="personal-applicant-fields"', false)
+            ->assertSee('id="business-applicant-fields"', false)
+            ->assertSee('applicantType.addEventListener', false);
+    }
+
+    public function test_account_application_validation_errors_render_for_email_and_phone(): void
+    {
+        $reviewer = $this->reviewer();
+
+        $response = $this->followingRedirects()->actingAs($reviewer)->from(route('accounts.index'))->post(route('accounts.store'), [
+            'tipo' => 'savings',
+            'familia' => 'personal',
+            'name' => 'Ada Lovelace',
+            'doc_type' => 'CC',
+            'doc_number' => 'DEMO-1001',
+            'email' => 'invalid-email',
+            'phone' => str_repeat('x', 100),
+        ])->assertOk()
+            ->assertSee('id="applicant-email"', false)
+            ->assertSee('id="applicant-phone"', false)
+            ->assertSee('validation.email')
+            ->assertSee('validation.max.string');
+
+        $this->assertDatabaseCount('account_applications', 0);
+        $this->assertDatabaseCount('accounts', 0);
+    }
+
     public function test_personal_submission_creates_a_pending_application_without_an_account(): void
     {
         $reviewer = $this->reviewer();
@@ -189,7 +225,8 @@ class AccountApplicationsTest extends TestCase
         ]);
         $this->assertNotNull(\DB::table('account_applications')->where('id', $applicationId)->value('decided_at'));
         $this->assertDatabaseCount('accounts', 0);
-        $this->actingAs($reviewer)->get(route('account-applications.index'))
+        $this->actingAs($reviewer)->get(route('account-applications.index'))->assertOk()
+
             ->assertSee('Incomplete demo details')
             ->assertSee($reviewer->name);
     }
@@ -213,7 +250,7 @@ class AccountApplicationsTest extends TestCase
         $this->assertDatabaseCount('accounts', 0);
         $applicationId = (int) \DB::table('account_applications')->value('id');
 
-        $this->actingAs($reviewer)->post(route('account-applications.approve', $applicationId))
+        $this->actingAs($this->reviewer())->post(route('account-applications.approve', $applicationId))
             ->assertRedirect(route('account-applications.index'));
 
         $this->assertDatabaseHas('customers', ['name' => 'Example Demo Ltd', 'doc_number' => 'BIZ-DEMO-100']);
@@ -305,6 +342,64 @@ class AccountApplicationsTest extends TestCase
         $this->assertDatabaseCount('customers', 1);
     }
 
+    public function test_submission_records_the_submitting_operator(): void
+    {
+        $submitter = $this->reviewer();
+
+        $this->actingAs($submitter)->post(route('accounts.store'), $this->personalPayload())
+            ->assertRedirect(route('account-applications.index'));
+
+        $this->assertDatabaseHas('account_applications', ['status' => 'pending', 'submitted_by' => $submitter->id]);
+    }
+
+    public function test_submitter_cannot_approve_own_application(): void
+    {
+        $submitter = $this->reviewer();
+        $this->actingAs($submitter)->post(route('accounts.store'), $this->personalPayload());
+        $applicationId = (int) \DB::table('account_applications')->value('id');
+
+        $this->actingAs($submitter)->post(route('account-applications.approve', $applicationId))
+            ->assertRedirect()
+            ->assertSessionHasErrors('application');
+
+        $this->assertDatabaseHas('account_applications', ['id' => $applicationId, 'status' => 'pending', 'decided_by' => null]);
+        $this->assertDatabaseCount('accounts', 0);
+        $this->assertDatabaseCount('customers', 0);
+    }
+
+    public function test_submitter_cannot_reject_own_application(): void
+    {
+        $submitter = $this->reviewer();
+        $this->actingAs($submitter)->post(route('accounts.store'), $this->personalPayload());
+        $applicationId = (int) \DB::table('account_applications')->value('id');
+
+        $this->actingAs($submitter)->post(route('account-applications.reject', $applicationId), ['reason' => 'Self decision'])
+            ->assertRedirect()
+            ->assertSessionHasErrors('application');
+
+        $this->assertDatabaseHas('account_applications', ['id' => $applicationId, 'status' => 'pending', 'decided_by' => null]);
+    }
+
+    public function test_different_operator_can_approve_submitted_application(): void
+    {
+        $submitter = $this->reviewer();
+        $approver = $this->reviewer();
+        $this->actingAs($submitter)->post(route('accounts.store'), $this->personalPayload());
+        $applicationId = (int) \DB::table('account_applications')->value('id');
+
+        $this->actingAs($approver)->post(route('account-applications.approve', $applicationId))
+            ->assertRedirect(route('account-applications.index'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('account_applications', [
+            'id' => $applicationId,
+            'status' => 'approved',
+            'submitted_by' => $submitter->id,
+            'decided_by' => $approver->id,
+        ]);
+        $this->assertDatabaseCount('accounts', 1);
+    }
+
     public function test_application_queue_is_protected_by_account_management_permission(): void
     {
         $viewer = User::factory()->create();
@@ -317,10 +412,25 @@ class AccountApplicationsTest extends TestCase
         $user = User::factory()->create();
         $role = Role::create(['name' => 'application-reviewer-'.uniqid()]);
         $permission = Permission::firstOrCreate(['name' => 'manage-accounts'], ['description' => 'Manage accounts']);
-        $role->permissions()->attach($permission);
+        $viewPermission = Permission::firstOrCreate(['name' => 'view-accounts'], ['description' => 'View accounts']);
+        $role->permissions()->attach([$permission->id, $viewPermission->id]);
         $user->roles()->attach($role);
 
         return $user;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function personalPayload(): array
+    {
+        return [
+            'tipo' => 'savings',
+            'familia' => 'personal',
+            'name' => 'Ada Lovelace',
+            'doc_type' => 'CC',
+            'doc_number' => 'DEMO-MC-1001',
+        ];
     }
 
     private function createTestApplication(int $customerId, string $status = 'pending'): int

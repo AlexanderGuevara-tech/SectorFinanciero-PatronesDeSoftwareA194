@@ -37,7 +37,8 @@ class PeticionAbrirCuentaTest extends TestCase
         $this->assertDatabaseCount('customers', 1);
         $this->assertDatabaseCount('accounts', 0);
 
-        $this->actingAs($usuario)->post(route('account-applications.approve', $application->id))
+        $revisor = $this->usuarioConPermiso('manage-accounts');
+        $this->actingAs($revisor)->post(route('account-applications.approve', $application->id))
             ->assertRedirect(route('account-applications.index'));
 
         $this->assertDatabaseHas('account_applications', [
@@ -76,7 +77,8 @@ class PeticionAbrirCuentaTest extends TestCase
         $this->assertDatabaseCount('customers', 1);
         $this->assertDatabaseCount('accounts', 0);
 
-        $this->actingAs($usuario)->post(route('account-applications.approve', $application->id))
+        $revisor = $this->usuarioConPermiso('manage-accounts');
+        $this->actingAs($revisor)->post(route('account-applications.approve', $application->id))
             ->assertRedirect(route('account-applications.index'));
 
         $this->assertDatabaseHas('account_applications', [

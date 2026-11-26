@@ -12,6 +12,13 @@ final class ProcesadorConTrazabilidad extends ProcesadorTransferenciaDecorator
         parent::__construct($processor);
     }
 
+    /**
+     * Envuelve al procesador y agrega registros de inicio y fin.
+     *
+     * @author  Fredual Alexander Guevara <fredualgg@gmail.com>.
+     *
+     * @date 2026-10-20 22:23
+     */
     public function ejecutar(TransferirFondosDTO $command): ResultadoOperacion
     {
         $this->logger->info('transfer.processing.started');

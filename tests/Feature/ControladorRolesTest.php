@@ -23,7 +23,10 @@ class ControladorRolesTest extends TestCase
 
         $response->assertOk()
             ->assertSee('editor')
-            ->assertSee('Roles');
+            ->assertSee('Roles')
+            ->assertSee('overflow-x-auto', false)
+            ->assertSee('tabindex="0"', false)
+            ->assertSee('role="region"', false);
     }
 
     public function test_creacion_persiste_rol_con_permisos(): void

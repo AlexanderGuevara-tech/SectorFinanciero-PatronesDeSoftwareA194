@@ -60,21 +60,51 @@
                 <form method="POST" action="{{ route('accounts.store') }}" class="mt-5 space-y-4">
                     @csrf
                     <div class="grid gap-4 sm:grid-cols-2">
-                        <label class="text-sm font-semibold">Tipo de cuenta<select name="tipo" class="mt-2 block w-full rounded-lg border px-3 py-2">@foreach ($tiposCuenta as $tipoCuenta)<option value="{{ $tipoCuenta['identificador'] }}">{{ $tipoCuenta['etiqueta'] }}</option>@endforeach</select></label>
-                        <label class="text-sm font-semibold">Tipo de solicitante<select name="familia" class="mt-2 block w-full rounded-lg border px-3 py-2"><option value="personal">Persona natural</option><option value="empresarial">Empresa</option></select></label>
+                        <label for="account-type" class="text-sm font-semibold">Tipo de cuenta<select id="account-type" name="tipo" class="mt-2 block w-full rounded-lg border px-3 py-2">@foreach ($tiposCuenta as $tipoCuenta)<option value="{{ $tipoCuenta['identificador'] }}" @selected(old('tipo') === $tipoCuenta['identificador'])>{{ $tipoCuenta['etiqueta'] }}</option>@endforeach</select></label>
+                        <label for="applicant-type" class="text-sm font-semibold">Tipo de solicitante<select id="applicant-type" name="familia" class="mt-2 block w-full rounded-lg border px-3 py-2"><option value="personal" @selected(old('familia', 'personal') === 'personal')>Persona natural</option><option value="empresarial" @selected(old('familia') === 'empresarial')>Empresa</option></select></label>
                     </div>
-                    <fieldset class="grid gap-3 rounded-xl border border-indigo-200 p-4 sm:grid-cols-2"><legend class="px-2 font-semibold">Datos de persona natural</legend>
-                        <input name="name" value="{{ old('name') }}" placeholder="Nombre completo" class="rounded-lg border px-3 py-2"><select name="doc_type" class="rounded-lg border px-3 py-2"><option value="CC">CC ficticio</option><option value="DNI">DNI ficticio</option><option value="RIF">RIF ficticio</option></select><input name="doc_number" value="{{ old('doc_number') }}" placeholder="Documento ficticio" class="rounded-lg border px-3 py-2">
+                    <fieldset id="personal-applicant-fields" class="grid gap-3 rounded-xl border border-indigo-200 p-4 sm:grid-cols-2" @if (old('familia', 'personal') === 'empresarial') hidden @endif><legend class="px-2 font-semibold">Datos de persona natural</legend>
+                        <label for="applicant-name" class="text-sm font-semibold">Nombre completo<input id="applicant-name" name="name" value="{{ old('name') }}" autocomplete="name" class="mt-1 block w-full rounded-lg border px-3 py-2">@error('name')<span class="block text-sm font-normal text-red-600">{{ $message }}</span>@enderror</label>
+                        <label for="applicant-doc-type" class="text-sm font-semibold">Tipo de documento<select id="applicant-doc-type" name="doc_type" class="mt-1 block w-full rounded-lg border px-3 py-2"><option value="CC" @selected(old('doc_type', 'CC') === 'CC')>CC ficticio</option><option value="DNI" @selected(old('doc_type') === 'DNI')>DNI ficticio</option><option value="RIF" @selected(old('doc_type') === 'RIF')>RIF ficticio</option></select>@error('doc_type')<span class="block text-sm font-normal text-red-600">{{ $message }}</span>@enderror</label>
+                        <label for="applicant-doc-number" class="text-sm font-semibold">Documento ficticio<input id="applicant-doc-number" name="doc_number" value="{{ old('doc_number') }}" class="mt-1 block w-full rounded-lg border px-3 py-2">@error('doc_number')<span class="block text-sm font-normal text-red-600">{{ $message }}</span>@enderror</label>
                     </fieldset>
-                    <fieldset class="grid gap-3 rounded-xl border border-indigo-200 p-4 sm:grid-cols-2"><legend class="px-2 font-semibold">Datos demostrativos de empresa y representante</legend>
-                        <input name="company_name" value="{{ old('company_name') }}" placeholder="Razón social ficticia" class="rounded-lg border px-3 py-2"><input name="company_doc_type" value="{{ old('company_doc_type', 'NIT demo') }}" placeholder="Tipo de identificación empresarial" class="rounded-lg border px-3 py-2"><input name="company_doc_number" value="{{ old('company_doc_number') }}" placeholder="Identificación empresarial ficticia" class="rounded-lg border px-3 py-2"><input name="representative_name" value="{{ old('representative_name') }}" placeholder="Nombre del representante" class="rounded-lg border px-3 py-2"><select name="representative_doc_type" class="rounded-lg border px-3 py-2"><option value="CC">CC ficticio</option><option value="DNI">DNI ficticio</option><option value="RIF">RIF ficticio</option></select><input name="representative_doc_number" value="{{ old('representative_doc_number') }}" placeholder="Documento ficticio del representante" class="rounded-lg border px-3 py-2">
+                    <fieldset id="business-applicant-fields" class="grid gap-3 rounded-xl border border-indigo-200 p-4 sm:grid-cols-2" @if (old('familia', 'personal') !== 'empresarial') hidden @endif><legend class="px-2 font-semibold">Datos demostrativos de empresa y representante</legend>
+                        <label for="company-name" class="text-sm font-semibold">Razón social ficticia<input id="company-name" name="company_name" value="{{ old('company_name') }}" class="mt-1 block w-full rounded-lg border px-3 py-2">@error('company_name')<span class="block text-sm font-normal text-red-600">{{ $message }}</span>@enderror</label>
+                        <label for="company-doc-type" class="text-sm font-semibold">Tipo de identificación empresarial<input id="company-doc-type" name="company_doc_type" value="{{ old('company_doc_type', 'NIT demo') }}" class="mt-1 block w-full rounded-lg border px-3 py-2">@error('company_doc_type')<span class="block text-sm font-normal text-red-600">{{ $message }}</span>@enderror</label>
+                        <label for="company-doc-number" class="text-sm font-semibold">Identificación empresarial ficticia<input id="company-doc-number" name="company_doc_number" value="{{ old('company_doc_number') }}" class="mt-1 block w-full rounded-lg border px-3 py-2">@error('company_doc_number')<span class="block text-sm font-normal text-red-600">{{ $message }}</span>@enderror</label>
+                        <label for="representative-name" class="text-sm font-semibold">Nombre del representante<input id="representative-name" name="representative_name" value="{{ old('representative_name') }}" class="mt-1 block w-full rounded-lg border px-3 py-2">@error('representative_name')<span class="block text-sm font-normal text-red-600">{{ $message }}</span>@enderror</label>
+                        <label for="representative-doc-type" class="text-sm font-semibold">Tipo de documento del representante<select id="representative-doc-type" name="representative_doc_type" class="mt-1 block w-full rounded-lg border px-3 py-2"><option value="CC" @selected(old('representative_doc_type', 'CC') === 'CC')>CC ficticio</option><option value="DNI" @selected(old('representative_doc_type') === 'DNI')>DNI ficticio</option><option value="RIF" @selected(old('representative_doc_type') === 'RIF')>RIF ficticio</option></select>@error('representative_doc_type')<span class="block text-sm font-normal text-red-600">{{ $message }}</span>@enderror</label>
+                        <label for="representative-doc-number" class="text-sm font-semibold">Documento ficticio del representante<input id="representative-doc-number" name="representative_doc_number" value="{{ old('representative_doc_number') }}" class="mt-1 block w-full rounded-lg border px-3 py-2">@error('representative_doc_number')<span class="block text-sm font-normal text-red-600">{{ $message }}</span>@enderror</label>
                     </fieldset>
-                    <div class="grid gap-3 sm:grid-cols-2"><input name="email" type="email" value="{{ old('email') }}" placeholder="Correo de contacto (opcional)" class="rounded-lg border px-3 py-2"><input name="phone" value="{{ old('phone') }}" placeholder="Teléfono de contacto (opcional)" class="rounded-lg border px-3 py-2"></div>
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <label for="applicant-email" class="text-sm font-semibold">Correo de contacto (opcional)<input id="applicant-email" name="email" type="email" value="{{ old('email') }}" autocomplete="email" class="mt-1 block w-full rounded-lg border px-3 py-2">@error('email')<span class="block text-sm font-normal text-red-600">{{ $message }}</span>@enderror</label>
+                        <label for="applicant-phone" class="text-sm font-semibold">Teléfono de contacto (opcional)<input id="applicant-phone" name="phone" type="tel" value="{{ old('phone') }}" autocomplete="tel" class="mt-1 block w-full rounded-lg border px-3 py-2">@error('phone')<span class="block text-sm font-normal text-red-600">{{ $message }}</span>@enderror</label>
+                    </div>
+                    @error('tipo')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
+                    @error('familia')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
                     <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white">Enviar solicitud para revisión</button>
-                    @foreach (['tipo', 'familia', 'name', 'doc_type', 'doc_number', 'company_name', 'company_doc_type', 'company_doc_number', 'representative_name', 'representative_doc_type', 'representative_doc_number'] as $field)
-                        @error($field)<p class="text-sm text-red-600">{{ $message }}</p>@enderror
-                    @endforeach
                 </form>
+                <script>
+                    (() => {
+                        const applicantType = document.getElementById('applicant-type');
+                        const personalFields = document.getElementById('personal-applicant-fields');
+                        const businessFields = document.getElementById('business-applicant-fields');
+
+                        if (!applicantType || !personalFields || !businessFields) {
+                            return;
+                        }
+
+                        const updateApplicantFields = () => {
+                            const isBusiness = applicantType.value === 'empresarial';
+                            personalFields.hidden = isBusiness;
+                            businessFields.hidden = !isBusiness;
+                        };
+
+                        applicantType.addEventListener('change', updateApplicantFields);
+                        applicantType.addEventListener('input', updateApplicantFields);
+                        updateApplicantFields();
+                    })();
+                </script>
             </section>
         @endif
 
