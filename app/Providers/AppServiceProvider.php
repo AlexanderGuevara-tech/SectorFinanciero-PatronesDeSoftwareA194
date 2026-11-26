@@ -18,6 +18,7 @@ use App\Application\Account\RepositorioLedger;
 use App\Application\Account\RepositorioOperaciones;
 use App\Application\Account\UnidadDeTrabajo;
 use App\Application\Loan\ConsultaPrestamo;
+use App\Application\Loan\PoliticaAutorizacionPrestamos;
 use App\Application\Loan\ProxyConsultaPrestamo;
 use App\Application\Loan\ServicioConsultaPrestamo;
 use App\Domain\Account\CatalogoTiposCuenta;
@@ -76,6 +77,7 @@ class AppServiceProvider extends ServiceProvider
             $app->make(AlcanceClientes::class),
         ));
         $this->app->bind(PoliticaAutorizacion::class, PoliticaAutorizacionUsuario::class);
+        $this->app->bind(PoliticaAutorizacionPrestamos::class, PoliticaAutorizacionUsuario::class);
         $this->app->bind(AlcanceClientes::class, AlcanceClientesOperador::class);
         $this->app->bind(UnidadDeTrabajo::class, UnidadDeTrabajoEloquent::class);
         $this->app->bind(RepositorioOperaciones::class, RepositorioOperacionesEloquent::class);
@@ -102,6 +104,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-users', fn (User $user): bool => $user->hasPermission('manage-users'));
         Gate::define('view-accounts', fn (User $user): bool => $user->hasPermission('view-accounts'));
         Gate::define('view-loans', fn (User $user): bool => $user->hasPermission('view-loans'));
+        Gate::define('request-loans', fn (User $user): bool => $user->hasPermission('request-loans'));
+        Gate::define('manage-loans', fn (User $user): bool => $user->hasPermission('manage-loans'));
         Gate::define('manage-accounts', fn (User $user): bool => $user->hasPermission('manage-accounts'));
         Gate::define('manage-customers', fn (User $user): bool => $user->hasPermission('manage-customers'));
     }

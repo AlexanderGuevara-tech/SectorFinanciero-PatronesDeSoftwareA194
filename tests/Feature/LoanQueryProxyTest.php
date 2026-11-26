@@ -19,13 +19,24 @@ class LoanQueryProxyTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_seed_registers_permission_without_granting_it_to_existing_roles(): void
+    public function test_seed_grants_view_loans_only_to_the_analyst_role(): void
     {
         (new DatabaseSeeder)->run();
 
         $this->assertDatabaseHas('permissions', ['name' => 'view-loans']);
         $this->assertFalse(User::where('email', 'test@example.com')->firstOrFail()->can('view-loans'));
-        $this->assertSame(0, DB::table('permission_role')->join('permissions', 'permissions.id', '=', 'permission_role.permission_id')->where('permissions.name', 'view-loans')->count());
+        $this->assertFalse(Role::where('name', 'customer')->firstOrFail()->permissions()->where('name', 'view-loans')->exists());
+        $this->assertTrue(Role::where('name', 'analyst')->firstOrFail()->permissions()->where('name', 'view-loans')->exists());
+        $this->assertSame(0, DB::table('permission_role')
+            ->join('permissions', 'permissions.id', '=', 'permission_role.permission_id')
+            ->join('roles', 'roles.id', '=', 'permission_role.role_id')
+            ->where('permissions.name', 'view-loans')
+            ->where('roles.name', '!=', 'analyst')
+            ->count());
+
+        $this->assertTrue(Role::where('name', 'customer')->firstOrFail()->permissions()->where('name', 'request-loans')->exists());
+        $this->assertFalse(Role::where('name', 'customer')->firstOrFail()->permissions()->where('name', 'manage-loans')->exists());
+        $this->assertTrue(Role::where('name', 'analyst')->firstOrFail()->permissions()->where('name', 'manage-loans')->exists());
     }
 
     public function test_linked_borrower_receives_only_own_loan_without_a_role_permission(): void

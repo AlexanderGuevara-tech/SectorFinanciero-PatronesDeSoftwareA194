@@ -196,9 +196,11 @@ final class PrestamosTest extends TestCase
     private function accounts(string $fundingBalance = '100.00', bool $internalFunding = true): array
     {
         config()->set('loans.products', ['academic' => ['name' => 'Academic example', 'currency' => 'COP', 'annual_rate' => '0.0500', 'term_months' => 12]]);
-        $permission = Permission::create(['name' => 'manage-accounts']);
+        $permissions = collect(['manage-accounts', 'request-loans', 'manage-loans'])->map(
+            fn (string $name): Permission => Permission::create(['name' => $name]),
+        );
         $role = Role::create(['name' => 'loan-officer']);
-        $role->permissions()->attach($permission);
+        $role->permissions()->attach($permissions->pluck('id')->all());
         $applicant = User::factory()->create();
         $officer = User::factory()->create();
         $applicant->roles()->attach($role);

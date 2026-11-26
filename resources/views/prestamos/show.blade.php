@@ -17,12 +17,22 @@
                 <div><dt class="text-slate-600 dark:text-slate-400">Principal</dt><dd>{{ $prestamo->producto->currency }} {{ $prestamo->principal }}</dd></div>
                 <div><dt class="text-slate-600 dark:text-slate-400">Tasa anual</dt><dd>{{ $prestamo->producto->annualRate }}</dd></div>
                 <div><dt class="text-slate-600 dark:text-slate-400">Plazo (meses)</dt><dd>{{ $prestamo->producto->termMonths }}</dd></div>
-                <div><dt class="text-slate-600 dark:text-slate-400">Clave de solicitud</dt><dd>{{ $prestamo->requestKey }}</dd></div>
                 <div><dt class="text-slate-600 dark:text-slate-400">Estado</dt><dd>{{ $prestamo->status }}</dd></div>
                 <div><dt class="text-slate-600 dark:text-slate-400">Aprobado por</dt><dd>{{ $prestamo->approvedBy ?? 'Sin aprobar' }}</dd></div>
                 <div><dt class="text-slate-600 dark:text-slate-400">Transacción</dt><dd>{{ $prestamo->transactionId ?? 'Sin transacción' }}</dd></div>
             </dl>
         </section>
+
+        @if ($puedeGestionar)
+            <section class="mt-6 flex flex-wrap gap-3">
+                @if ($prestamo->status === 'pending')
+                    <form method="POST" action="{{ route('loans.approve', $prestamo->id) }}">@csrf<button type="submit" onclick="return confirm('¿Confirmás la aprobación de este préstamo?')" class="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white">Aprobar</button></form>
+                    <form method="POST" action="{{ route('loans.reject', $prestamo->id) }}">@csrf<button type="submit" onclick="return confirm('¿Confirmás el rechazo de este préstamo?')" class="rounded-lg bg-rose-600 px-4 py-2 font-semibold text-white">Rechazar</button></form>
+                @elseif ($prestamo->status === 'approved' && $prestamo->approvedBy === (int) $usuario->id)
+                    <form method="POST" action="{{ route('loans.disburse', $prestamo->id) }}">@csrf<button type="submit" onclick="return confirm('¿Confirmás el desembolso de este préstamo?')" class="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white">Desembolsar</button></form>
+                @endif
+            </section>
+        @endif
 
         <div class="mt-8">
             <a href="{{ route('dashboard') }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-300 dark:hover:text-indigo-200">

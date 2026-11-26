@@ -6,6 +6,7 @@ use App\Domain\Loan\CatalogoProductosPrestamo;
 use App\Domain\Loan\DefinicionProductoPrestamo;
 use App\Domain\Loan\Prestamo;
 use App\Domain\Loan\RepositorioPrestamos;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 final class RepositorioPrestamosEloquent implements RepositorioPrestamos
@@ -38,6 +39,23 @@ final class RepositorioPrestamosEloquent implements RepositorioPrestamos
         $record = DB::table('loans')->where('id', $id)->first();
 
         return $record === null ? null : $this->hydrate($record);
+    }
+
+    public function listarPorCliente(int $customerId): array
+    {
+        return $this->listar(DB::table('loans')->where('borrower_id', $customerId));
+    }
+
+    public function listarPorOperador(int $operatorId): array
+    {
+        return $this->listar(DB::table('loans')->whereIn('borrower_id', function ($query) use ($operatorId): void {
+            $query->select('customer_id')->from('accounts')->where('operado_por', $operatorId);
+        }));
+    }
+
+    private function listar(Builder $query): array
+    {
+        return $query->orderByDesc('created_at')->get()->map(fn (object $record): Prestamo => $this->hydrate($record))->all();
     }
 
     public function solicitar(int $borrowerId, int $destinationAccountId, int $applicantId, DefinicionProductoPrestamo $product, string $principal, string $requestKey): Prestamo

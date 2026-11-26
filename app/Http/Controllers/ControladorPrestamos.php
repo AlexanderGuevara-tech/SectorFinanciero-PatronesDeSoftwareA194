@@ -3,12 +3,69 @@
 namespace App\Http\Controllers;
 
 use App\Application\Loan\ConsultaPrestamo;
+use App\Application\Loan\ServicioPrestamos;
+use App\Domain\Loan\RepositorioPrestamos;
+use App\Http\Requests\PeticionPrestamoCrear;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ControladorPrestamos extends Controller
 {
     public function __construct(private ConsultaPrestamo $consultaPrestamo) {}
+
+    public function index(RepositorioPrestamos $prestamos): View
+    {
+        /** @var User $usuario */
+        $usuario = auth()->user();
+        $propios = $usuario->customer_id !== null;
+        $lista = $propios
+            ? $prestamos->listarPorCliente((int) $usuario->customer_id)
+            : ($usuario->can('view-loans')
+                ? $prestamos->listarPorOperador((int) $usuario->id)
+                : abort(403));
+        $cuentas = $propios
+            ? DB::table('accounts')->where('customer_id', $usuario->customer_id)->where('estado', 'activa')->orderBy('id')->get()
+            : collect();
+
+        return view('prestamos.index', [
+            'prestamos' => $lista,
+            'productos' => config('loans.products', []),
+            'cuentas' => $cuentas,
+            'puedeSolicitar' => $usuario->can('request-loans') && $propios,
+            'puedeGestionar' => $usuario->can('manage-loans'),
+            'usuario' => $usuario->load('roles'),
+            'navegacion' => ControladorPanel::navegacion(),
+        ]);
+    }
+
+    public function store(PeticionPrestamoCrear $request, ServicioPrestamos $servicio): RedirectResponse
+    {
+        /** @var User $usuario */
+        $usuario = $request->user();
+        if ($usuario->customer_id === null) {
+            abort(403);
+        }
+        $datos = $request->validated();
+
+        try {
+            $prestamo = $servicio->solicitar(
+                (int) $usuario->id,
+                (int) $usuario->customer_id,
+                (int) $datos['destination_account_id'],
+                $datos['product_id'],
+                bcadd((string) $datos['principal'], '0', 2),
+                (string) Str::uuid(),
+            );
+        } catch (\InvalidArgumentException $exception) {
+            throw ValidationException::withMessages(['loan' => $exception->getMessage()]);
+        }
+
+        return redirect()->route('loans.show', $prestamo->id)->with('exito', 'Solicitud de préstamo enviada.');
+    }
 
     public function show(int $loan): View
     {
@@ -23,16 +80,42 @@ class ControladorPrestamos extends Controller
         return view('prestamos.show', [
             'prestamo' => $prestamo,
             'usuario' => $usuario->load('roles'),
-            'navegacion' => [
-                [
-                    'identificador' => 'panel',
-                    'etiqueta' => 'Panel',
-                    'descripcion' => 'Resumen de CORE',
-                    'estado' => 'activo',
-                    'nombreRuta' => 'dashboard',
-                    'permiso' => null,
-                ],
-            ],
+            'navegacion' => ControladorPanel::navegacion(),
+            'puedeGestionar' => $usuario->can('manage-loans'),
         ]);
+    }
+
+    public function approve(int $loan, ServicioPrestamos $servicio): RedirectResponse
+    {
+        return $this->evaluar($loan, true, $servicio);
+    }
+
+    public function reject(int $loan, ServicioPrestamos $servicio): RedirectResponse
+    {
+        return $this->evaluar($loan, false, $servicio);
+    }
+
+    public function disburse(int $loan, ServicioPrestamos $servicio): RedirectResponse
+    {
+        try {
+            $prestamo = $servicio->desembolsar($loan, (int) auth()->id());
+        } catch (\RuntimeException $exception) {
+            throw ValidationException::withMessages(['loan' => $exception->getMessage()]);
+        }
+
+        return redirect()->route('loans.show', $prestamo->id)->with('exito', 'Préstamo desembolsado.');
+    }
+
+    private function evaluar(int $loan, bool $aprobar, ServicioPrestamos $servicio): RedirectResponse
+    {
+        try {
+            $prestamo = $servicio->evaluar($loan, (int) auth()->id(), $aprobar);
+        } catch (\RuntimeException $exception) {
+            throw ValidationException::withMessages(['loan' => $exception->getMessage()]);
+        }
+
+        $mensaje = $aprobar ? 'Solicitud aprobada.' : 'Solicitud rechazada.';
+
+        return redirect()->route('loans.show', $prestamo->id)->with('exito', $mensaje);
     }
 }

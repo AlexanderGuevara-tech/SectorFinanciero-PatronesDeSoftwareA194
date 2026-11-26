@@ -43,10 +43,10 @@ class ControladorPanel extends Controller
             [
                 'identificador' => 'prestamos',
                 'etiqueta' => 'Préstamos',
-                'descripcion' => 'Los flujos de préstamos están planificados para un módulo futuro.',
-                'estado' => 'planificado',
-                'nombreRuta' => null,
-                'permiso' => null,
+                'descripcion' => 'Solicitudes y operaciones de préstamos.',
+                'estado' => 'activo',
+                'nombreRuta' => 'loans.index',
+                'permiso' => 'view-loans',
             ],
             [
                 'identificador' => 'inversiones',
@@ -92,6 +92,14 @@ class ControladorPanel extends Controller
                 'estado' => 'activo',
                 'nombreRuta' => 'dashboard',
                 'permiso' => null,
+            ],
+            [
+                'identificador' => 'prestamos',
+                'etiqueta' => 'Préstamos',
+                'descripcion' => 'Solicitudes y operaciones de préstamos',
+                'estado' => 'activo',
+                'nombreRuta' => 'loans.index',
+                'permiso' => 'view-loans',
             ],
             [
                 'identificador' => 'cuentas',

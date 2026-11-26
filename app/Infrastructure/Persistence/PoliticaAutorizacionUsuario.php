@@ -3,19 +3,35 @@
 namespace App\Infrastructure\Persistence;
 
 use App\Application\Account\PoliticaAutorizacion;
+use App\Application\Loan\PoliticaAutorizacionPrestamos;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 
-final class PoliticaAutorizacionUsuario implements PoliticaAutorizacion
+final class PoliticaAutorizacionUsuario implements PoliticaAutorizacion, PoliticaAutorizacionPrestamos
 {
     public function autorizar(int $actorId): void
+    {
+        $this->autorizarPermiso($actorId, 'manage-accounts');
+    }
+
+    public function autorizarSolicitud(int $actorId): void
+    {
+        $this->autorizarPermiso($actorId, 'request-loans');
+    }
+
+    public function autorizarGestion(int $actorId): void
+    {
+        $this->autorizarPermiso($actorId, 'manage-loans');
+    }
+
+    private function autorizarPermiso(int $actorId, string $permission): void
     {
         $usuario = User::find($actorId);
 
         if ($usuario === null) {
-            throw new \RuntimeException('Officer not found.');
+            throw new \RuntimeException('Loan actor not found.');
         }
 
-        Gate::forUser($usuario)->authorize('manage-accounts');
+        Gate::forUser($usuario)->authorize($permission);
     }
 }

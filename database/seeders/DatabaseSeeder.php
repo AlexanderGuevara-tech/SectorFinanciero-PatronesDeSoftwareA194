@@ -34,10 +34,23 @@ class DatabaseSeeder extends Seeder
             ['name' => 'view-accounts'],
             ['description' => 'Consultar cuentas y movimientos.']
         );
-        Permission::firstOrCreate(
+        $requestLoans = Permission::firstOrCreate(
+            ['name' => 'request-loans'],
+            ['description' => 'Solicitar préstamos para el cliente asociado.']
+        );
+        $viewLoans = Permission::firstOrCreate(
             ['name' => 'view-loans'],
             ['description' => 'Consultar préstamos autorizados.']
         );
+        $manageLoans = Permission::firstOrCreate(
+            ['name' => 'manage-loans'],
+            ['description' => 'Evaluar y desembolsar préstamos.']
+        );
+        $analyst = Role::firstOrCreate(
+            ['name' => 'analyst'],
+            ['description' => 'Analista de solicitudes de préstamo.']
+        );
+
         $manageAccounts = Permission::firstOrCreate(
             ['name' => 'manage-accounts'],
             ['description' => 'Crear, bloquear y desbloquear cuentas.']
@@ -48,7 +61,8 @@ class DatabaseSeeder extends Seeder
         );
 
         $administrator->permissions()->sync([$manageUsers->id, $viewAccounts->id, $manageAccounts->id, $manageCustomers->id]);
-        $customer->permissions()->sync([$viewAccounts->id]);
+        $customer->permissions()->sync([$viewAccounts->id, $requestLoans->id]);
+        $analyst->permissions()->sync([$viewLoans->id, $manageLoans->id]);
 
         $testUser = User::firstOrCreate(
             ['email' => 'test@example.com'],

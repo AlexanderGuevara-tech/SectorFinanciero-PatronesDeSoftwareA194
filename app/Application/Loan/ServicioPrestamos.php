@@ -3,7 +3,6 @@
 namespace App\Application\Loan;
 
 use App\Application\Account\AlcanceClientes;
-use App\Application\Account\PoliticaAutorizacion;
 use App\Application\Account\RepositorioIdempotencia;
 use App\Application\Account\RepositorioLedger;
 use App\Application\Account\RepositorioOperaciones;
@@ -12,6 +11,7 @@ use App\Domain\Account\RepositorioCuentas;
 use App\Domain\Loan\CatalogoProductosPrestamo;
 use App\Domain\Loan\Prestamo;
 use App\Domain\Loan\RepositorioPrestamos;
+use App\Models\User;
 
 final class ServicioPrestamos
 {
@@ -19,7 +19,7 @@ final class ServicioPrestamos
         private CatalogoProductosPrestamo $catalog,
         private RepositorioPrestamos $loans,
         private RepositorioCuentas $accounts,
-        private PoliticaAutorizacion $authorization,
+        private PoliticaAutorizacionPrestamos $authorization,
         private AlcanceClientes $scope,
         private UnidadDeTrabajo $unit,
         private RepositorioOperaciones $operations,
@@ -35,7 +35,7 @@ final class ServicioPrestamos
         }
 
         return $this->unit->ejecutar(function () use ($applicantId, $borrowerId, $destinationAccountId, $productId, $principal, $requestKey): Prestamo {
-            $this->authorize($applicantId);
+            $this->authorization->autorizarSolicitud($applicantId);
             $existing = $this->loans->porClave($requestKey);
             if ($existing !== null) {
                 if ($existing->applicantId !== $applicantId || $existing->borrowerId !== $borrowerId
@@ -49,7 +49,9 @@ final class ServicioPrestamos
             $product = $this->catalog->buscar($productId);
             $destination = $this->accounts->porIdYCliente($destinationAccountId, $borrowerId);
             if ($product === null || $destination === null || $destination->moneda()->codigo() !== $product->currency
-                || ! $destination->estado()->permiteEscritura() || ! $this->scope->contiene($applicantId, $borrowerId)) {
+                || ! $destination->estado()->permiteEscritura()
+                || (! $this->scope->contiene($applicantId, $borrowerId)
+                    && (int) (User::find($applicantId)?->customer_id ?? 0) !== $borrowerId)) {
                 throw new \InvalidArgumentException('Product or borrower destination is ineligible.');
             }
 
@@ -60,7 +62,7 @@ final class ServicioPrestamos
     public function evaluar(int $loanId, int $officerId, bool $approve): Prestamo
     {
         return $this->unit->ejecutar(function () use ($loanId, $officerId, $approve): Prestamo {
-            $this->authorize($officerId);
+            $this->authorization->autorizarGestion($officerId);
             $loan = $this->loans->porIdBloqueado($loanId);
             if ($loan === null || $loan->status !== 'pending' || $loan->applicantId === $officerId) {
                 throw new \RuntimeException('Application cannot be evaluated by this operator.');
@@ -77,7 +79,7 @@ final class ServicioPrestamos
     public function desembolsar(int $loanId, int $officerId): Prestamo
     {
         return $this->unit->ejecutar(function () use ($loanId, $officerId): Prestamo {
-            $this->authorize($officerId);
+            $this->authorization->autorizarGestion($officerId);
             $loan = $this->loans->porIdBloqueado($loanId);
             if ($loan === null || $loan->approvedBy !== $officerId || $loan->applicantId === $officerId
                 || ! in_array($loan->status, ['approved', 'disbursed'], true) || $loan->requestKey === '') {
@@ -140,10 +142,5 @@ final class ServicioPrestamos
 
             return $this->loans->porIdBloqueado($loanId);
         });
-    }
-
-    private function authorize(int $actorId): void
-    {
-        $this->authorization->autorizar($actorId);
     }
 }

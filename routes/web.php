@@ -22,7 +22,12 @@ Route::middleware('guest')->group(function (): void {
 Route::middleware('auth')->group(function (): void {
     Route::get('/dashboard', ControladorPanel::class)->name('dashboard');
     Route::get('/admin/tokens-api', ControladorTokensApi::class)->middleware('can:manage-accounts')->name('admin.api-tokens');
+    Route::get('/loans', [ControladorPrestamos::class, 'index'])->name('loans.index');
     Route::get('/loans/{loan}', [ControladorPrestamos::class, 'show'])->name('loans.show');
+    Route::post('/loans', [ControladorPrestamos::class, 'store'])->middleware('can:request-loans')->name('loans.store');
+    Route::post('/loans/{loan}/approve', [ControladorPrestamos::class, 'approve'])->middleware('can:manage-loans')->name('loans.approve');
+    Route::post('/loans/{loan}/reject', [ControladorPrestamos::class, 'reject'])->middleware('can:manage-loans')->name('loans.reject');
+    Route::post('/loans/{loan}/disburse', [ControladorPrestamos::class, 'disburse'])->middleware('can:manage-loans')->name('loans.disburse');
 
     Route::middleware('can:view-accounts')->group(function (): void {
         Route::get('/accounts', [ControladorCuentas::class, 'index'])->name('accounts.index');

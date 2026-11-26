@@ -31,7 +31,8 @@ class LoanQueryRoutesTest extends TestCase
             ->assertViewIs('prestamos.show')
             ->assertSee('Préstamo #'.$loanId)
             ->assertSee('25.00')
-            ->assertSee('Academic example');
+            ->assertSee('Academic example')
+            ->assertDontSee('Clave de solicitud');
     }
 
     public function test_borrower_receives_404_for_another_customers_loan(): void
@@ -53,7 +54,8 @@ class LoanQueryRoutesTest extends TestCase
 
         $this->actingAs($operator)->get('/loans/'.$loanId)
             ->assertOk()
-            ->assertSee('Préstamo #'.$loanId);
+            ->assertSee('Préstamo #'.$loanId)
+            ->assertDontSee('request_key');
     }
 
     public function test_operator_with_permission_outside_customer_scope_receives_404(): void
