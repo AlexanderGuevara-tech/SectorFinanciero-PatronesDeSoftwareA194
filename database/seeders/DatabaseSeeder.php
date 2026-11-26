@@ -46,6 +46,10 @@ class DatabaseSeeder extends Seeder
             ['name' => 'manage-loans'],
             ['description' => 'Evaluar y desembolsar préstamos.']
         );
+        $manageInvestments = Permission::firstOrCreate(
+            ['name' => 'manage-investments'],
+            ['description' => 'Abrir y cancelar plazos fijos (CDT) propios.']
+        );
         $analyst = Role::firstOrCreate(
             ['name' => 'analyst'],
             ['description' => 'Analista de solicitudes de préstamo.']
@@ -61,7 +65,7 @@ class DatabaseSeeder extends Seeder
         );
 
         $administrator->permissions()->sync([$manageUsers->id, $viewAccounts->id, $manageAccounts->id, $manageCustomers->id]);
-        $customer->permissions()->sync([$viewAccounts->id, $requestLoans->id]);
+        $customer->permissions()->sync([$viewAccounts->id, $requestLoans->id, $manageInvestments->id]);
         $analyst->permissions()->sync([$viewLoans->id, $manageLoans->id]);
 
         $testUser = User::firstOrCreate(

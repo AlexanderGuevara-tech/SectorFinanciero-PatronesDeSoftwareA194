@@ -4,6 +4,7 @@ use App\Http\Controllers\ControladorAutenticacion;
 use App\Http\Controllers\ControladorClientes;
 use App\Http\Controllers\ControladorCuentas;
 use App\Http\Controllers\ControladorDemoAdapters;
+use App\Http\Controllers\ControladorInversiones;
 use App\Http\Controllers\ControladorPanel;
 use App\Http\Controllers\ControladorPrestamos;
 use App\Http\Controllers\ControladorRoles;
@@ -29,6 +30,12 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/loans/{loan}/reject', [ControladorPrestamos::class, 'reject'])->middleware('can:manage-loans')->name('loans.reject');
     Route::post('/loans/{loan}/disburse', [ControladorPrestamos::class, 'disburse'])->middleware('can:manage-loans')->name('loans.disburse');
     Route::post('/loans/{loan}/payments', [ControladorPrestamos::class, 'pay'])->middleware('can:request-loans')->name('loans.pay');
+    Route::middleware('can:manage-investments')->group(function (): void {
+        Route::get('/investments', [ControladorInversiones::class, 'index'])->name('investments.index');
+        Route::get('/investments/{investment}', [ControladorInversiones::class, 'show'])->whereNumber('investment')->name('investments.show');
+        Route::post('/investments', [ControladorInversiones::class, 'store'])->name('investments.store');
+        Route::post('/investments/{investment}/cancel', [ControladorInversiones::class, 'cancel'])->whereNumber('investment')->name('investments.cancel');
+    });
 
     Route::middleware('can:view-accounts')->group(function (): void {
         Route::get('/accounts', [ControladorCuentas::class, 'index'])->name('accounts.index');

@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('loans:mark-overdue')->daily()->withoutOverlapping();
+Schedule::command('investments:settle-matured')->daily()->withoutOverlapping();

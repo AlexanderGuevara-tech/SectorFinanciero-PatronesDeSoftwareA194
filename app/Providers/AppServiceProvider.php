@@ -31,6 +31,7 @@ use App\Domain\Account\FabricaPaquetesCuentas;
 use App\Domain\Account\FabricaPaquetesCuentasPorFamilia;
 use App\Domain\Account\RepositorioCuentas;
 use App\Domain\Customer\RepositorioClientes;
+use App\Domain\Investment\RepositorioInversiones;
 use App\Domain\Loan\CatalogoProductosPrestamo;
 use App\Domain\Loan\RepositorioCuotas;
 use App\Domain\Loan\RepositorioPrestamos;
@@ -43,6 +44,7 @@ use App\Infrastructure\Persistence\RepositorioClientesEloquent;
 use App\Infrastructure\Persistence\RepositorioCuentasEloquent;
 use App\Infrastructure\Persistence\RepositorioCuotasEloquent;
 use App\Infrastructure\Persistence\RepositorioIdempotenciaEloquent;
+use App\Infrastructure\Persistence\RepositorioInversionesEloquent;
 use App\Infrastructure\Persistence\RepositorioLedgerEloquent;
 use App\Infrastructure\Persistence\RepositorioOperacionesEloquent;
 use App\Infrastructure\Persistence\RepositorioPrestamosEloquent;
@@ -74,6 +76,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(CatalogoProductosPrestamo::class, fn (): CatalogoProductosPrestamo => new CatalogoProductosPrestamo(config('loans.products', [])));
         $this->app->bind(RepositorioPrestamos::class, RepositorioPrestamosEloquent::class);
         $this->app->bind(RepositorioCuotas::class, RepositorioCuotasEloquent::class);
+        $this->app->bind(RepositorioInversiones::class, RepositorioInversionesEloquent::class);
         $this->app->bind(ConsultaPrestamo::class, fn ($app): ConsultaPrestamo => new ProxyConsultaPrestamo(
             $app->make(ServicioConsultaPrestamo::class),
             $app->make(RepositorioPrestamos::class),
@@ -109,6 +112,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('view-loans', fn (User $user): bool => $user->hasPermission('view-loans'));
         Gate::define('request-loans', fn (User $user): bool => $user->hasPermission('request-loans'));
         Gate::define('manage-loans', fn (User $user): bool => $user->hasPermission('manage-loans'));
+        Gate::define('manage-investments', fn (User $user): bool => $user->hasPermission('manage-investments') && $user->customer_id !== null);
         Gate::define('manage-accounts', fn (User $user): bool => $user->hasPermission('manage-accounts'));
         Gate::define('manage-customers', fn (User $user): bool => $user->hasPermission('manage-customers'));
     }

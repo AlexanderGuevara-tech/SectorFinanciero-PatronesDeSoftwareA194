@@ -51,10 +51,10 @@ class ControladorPanel extends Controller
             [
                 'identificador' => 'inversiones',
                 'etiqueta' => 'Inversiones',
-                'descripcion' => 'Los flujos de inversiones están planificados para un módulo futuro.',
-                'estado' => 'planificado',
-                'nombreRuta' => null,
-                'permiso' => null,
+                'descripcion' => 'Plazos fijos (CDT): apertura, liquidación al vencimiento y cancelación anticipada.',
+                'estado' => 'activo',
+                'nombreRuta' => 'investments.index',
+                'permiso' => 'manage-investments',
             ],
             [
                 'identificador' => 'fraude',
@@ -100,6 +100,14 @@ class ControladorPanel extends Controller
                 'estado' => 'activo',
                 'nombreRuta' => 'loans.index',
                 'permiso' => 'view-loans',
+            ],
+            [
+                'identificador' => 'inversiones',
+                'etiqueta' => 'Inversiones',
+                'descripcion' => 'Plazos fijos (CDT)',
+                'estado' => 'activo',
+                'nombreRuta' => 'investments.index',
+                'permiso' => 'manage-investments',
             ],
             [
                 'identificador' => 'cuentas',
