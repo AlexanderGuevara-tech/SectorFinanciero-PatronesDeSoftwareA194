@@ -8,8 +8,10 @@ use App\Application\Account\RepositorioLedger;
 use App\Application\Account\RepositorioOperaciones;
 use App\Application\Account\UnidadDeTrabajo;
 use App\Domain\Account\RepositorioCuentas;
+use App\Domain\Loan\CalculadoraAmortizacionFrancesa;
 use App\Domain\Loan\CatalogoProductosPrestamo;
 use App\Domain\Loan\Prestamo;
+use App\Domain\Loan\RepositorioCuotas;
 use App\Domain\Loan\RepositorioPrestamos;
 use App\Models\User;
 
@@ -25,6 +27,8 @@ final class ServicioPrestamos
         private RepositorioOperaciones $operations,
         private RepositorioLedger $ledger,
         private RepositorioIdempotencia $idempotency,
+        private RepositorioCuotas $installments,
+        private CalculadoraAmortizacionFrancesa $calculator,
     ) {}
 
     public function solicitar(int $applicantId, int $borrowerId, int $destinationAccountId, string $productId, string $principal, string $requestKey): Prestamo
@@ -139,6 +143,10 @@ final class ServicioPrestamos
             ]);
             $this->idempotency->guardar($key, $fingerprint, $transactionId);
             $this->loans->actualizarEstado($loanId, 'disbursed', $officerId, $transactionId);
+            $disbursedAt = now()->startOfDay();
+            $this->installments->crearCronograma($loanId, array_map(fn (array $row): array => [
+                ...$row, 'due_date' => $disbursedAt->copy()->addMonthsNoOverflow($row['number'])->toDateString(),
+            ], $this->calculator->cronograma($loan->principal, $loan->producto->annualRate, $loan->producto->termMonths)));
 
             return $this->loans->porIdBloqueado($loanId);
         });

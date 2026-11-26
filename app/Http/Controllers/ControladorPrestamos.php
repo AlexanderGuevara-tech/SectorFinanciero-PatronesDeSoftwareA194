@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Application\Loan\ConsultaPrestamo;
+use App\Application\Loan\ServicioPagosPrestamo;
 use App\Application\Loan\ServicioPrestamos;
+use App\Domain\Loan\RepositorioCuotas;
 use App\Domain\Loan\RepositorioPrestamos;
+use App\Http\Requests\PeticionPagoPrestamo;
 use App\Http\Requests\PeticionPrestamoCrear;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -67,7 +70,7 @@ class ControladorPrestamos extends Controller
         return redirect()->route('loans.show', $prestamo->id)->with('exito', 'Solicitud de préstamo enviada.');
     }
 
-    public function show(int $loan): View
+    public function show(int $loan, RepositorioCuotas $cuotas): View
     {
         /** @var User $usuario */
         $usuario = auth()->user();
@@ -82,7 +85,37 @@ class ControladorPrestamos extends Controller
             'usuario' => $usuario->load('roles'),
             'navegacion' => ControladorPanel::navegacion(),
             'puedeGestionar' => $usuario->can('manage-loans'),
+            'cuotas' => $cuotas->porPrestamo($prestamo->id),
+            'puedePagar' => $usuario->can('request-loans') && (int) $usuario->customer_id === $prestamo->borrowerId
+                && in_array($prestamo->status, ['disbursed', 'overdue'], true),
+            'cuentasPago' => DB::table('accounts')->where('customer_id', $prestamo->borrowerId)->where('estado', 'activa')
+                ->where('es_interna', false)->orderBy('id')->get(),
         ]);
+    }
+
+    public function pay(int $loan, PeticionPagoPrestamo $request, ServicioPagosPrestamo $servicio): RedirectResponse
+    {
+        /** @var User $usuario */
+        $usuario = $request->user();
+        if ($usuario->customer_id === null) {
+            abort(403);
+        }
+        $datos = $request->validated();
+
+        try {
+            $prestamo = $servicio->pagar(
+                $loan,
+                (int) $usuario->id,
+                (int) $usuario->customer_id,
+                (int) $datos['source_account_id'],
+                bcadd((string) $datos['amount'], '0', 2),
+                (string) $datos['idempotency_key'],
+            );
+        } catch (\RuntimeException|\InvalidArgumentException $exception) {
+            throw ValidationException::withMessages(['loan' => $exception->getMessage()]);
+        }
+
+        return redirect()->route('loans.show', $prestamo->id)->with('exito', 'Pago registrado.');
     }
 
     public function approve(int $loan, ServicioPrestamos $servicio): RedirectResponse

@@ -28,6 +28,7 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/loans/{loan}/approve', [ControladorPrestamos::class, 'approve'])->middleware('can:manage-loans')->name('loans.approve');
     Route::post('/loans/{loan}/reject', [ControladorPrestamos::class, 'reject'])->middleware('can:manage-loans')->name('loans.reject');
     Route::post('/loans/{loan}/disburse', [ControladorPrestamos::class, 'disburse'])->middleware('can:manage-loans')->name('loans.disburse');
+    Route::post('/loans/{loan}/payments', [ControladorPrestamos::class, 'pay'])->middleware('can:request-loans')->name('loans.pay');
 
     Route::middleware('can:view-accounts')->group(function (): void {
         Route::get('/accounts', [ControladorCuentas::class, 'index'])->name('accounts.index');
