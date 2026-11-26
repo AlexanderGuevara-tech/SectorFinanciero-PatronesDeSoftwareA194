@@ -80,7 +80,7 @@ class CashDepositTest extends TestCase
     public function deposit_rejects_invalid_source_and_destination_without_mutation(): void
     {
         $officer = $this->officer();
-        $source = $this->account(null, '500.00', false);
+        $source = $this->account(Cliente::factory()->create()->id, '500.00', false);
         $destination = $this->account(Cliente::factory()->create()->id, '0.00');
         config(['loans.funding_account_id' => $source]);
         $payload = ['amount' => '30.00', 'currency' => 'COP', 'receipt_number' => 'RCPT-102', 'request_key' => 'cash-deposit-102'];
@@ -120,7 +120,7 @@ class CashDepositTest extends TestCase
     {
         $officer = $this->officer();
         for ($accountNumber = 0; $accountNumber < 11; $accountNumber++) {
-            $this->account(null, '0.00');
+            $this->account(null, '0.00', true);
         }
         $source = $this->account(null, '500.00', true);
         $destination = $this->account(Cliente::factory()->create()->id, '0.00');
