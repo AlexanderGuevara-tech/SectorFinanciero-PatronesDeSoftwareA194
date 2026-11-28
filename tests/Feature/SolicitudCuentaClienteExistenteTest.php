@@ -184,6 +184,45 @@ class SolicitudCuentaClienteExistenteTest extends TestCase
         $this->assertDatabaseHas('accounts', ['customer_id' => $cliente->id]);
     }
 
+    public function test_approval_is_refused_when_the_customer_was_deleted_after_submission(): void
+    {
+        $cliente = Cliente::factory()->create();
+        $this->actingAs($this->operador())->post(route('accounts.store'), [
+            'tipo' => 'savings', 'familia' => 'personal', 'customer_id' => $cliente->id,
+        ]);
+        $solicitudId = (int) DB::table('account_applications')->value('id');
+        $cliente->delete();
+
+        $this->actingAs($this->operador())->post(route('account-applications.approve', $solicitudId))
+            ->assertRedirect(route('account-applications.index'))
+            ->assertSessionHas('error', 'El solicitante no está registrado como cliente. Registralo antes de aprobar.');
+
+        $this->assertDatabaseHas('account_applications', ['id' => $solicitudId, 'status' => 'pending', 'decided_by' => null]);
+        $this->assertDatabaseCount('accounts', 0);
+    }
+
+    public function test_legacy_company_application_matching_a_person_customer_is_not_approved(): void
+    {
+        Cliente::factory()->create(['doc_type' => 'NIT demo', 'doc_number' => 'LEGACY-3']);
+        $solicitudId = DB::table('account_applications')->insertGetId([
+            'applicant_type' => 'company',
+            'applicant_data' => json_encode(['company_name' => 'Legacy SAS', 'company_doc_type' => 'NIT demo', 'company_doc_number' => 'LEGACY-3']),
+            'customer_id' => null,
+            'account_type' => 'checking',
+            'family' => 'empresarial',
+            'status' => 'pending',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($this->operador())->post(route('account-applications.approve', $solicitudId))
+            ->assertSessionHas('error', 'El solicitante no está registrado como cliente. Registralo antes de aprobar.');
+
+        $this->assertDatabaseHas('account_applications', ['id' => $solicitudId, 'status' => 'pending', 'customer_id' => null]);
+        $this->assertDatabaseCount('customers', 1);
+        $this->assertDatabaseCount('accounts', 0);
+    }
+
     public function test_accounts_form_renders_customer_select_and_onboarding_links(): void
     {
         $operador = $this->operador(['manage-accounts', 'view-accounts', 'manage-customers']);

@@ -90,15 +90,31 @@ class ControladorSolicitudesCuenta extends Controller
     }
 
     /**
-     * Resolve the registered customer of an application; legacy applications without
-     * a linked customer are matched by their stored document. Never creates customers.
+     * Resolve the registered customer of an application at decision time; legacy
+     * applications without a linked customer are matched by their stored document.
+     * The customer must still exist (not soft-deleted) and its type must match the
+     * account family. Never creates customers.
      */
     private function registeredCustomerId(AccountApplication $application): ?int
     {
-        if ($application->customer_id !== null) {
-            return (int) $application->customer_id;
+        $customer = $application->customer_id !== null
+            ? Cliente::query()->find($application->customer_id)
+            : $this->legacyCustomerByDocument($application);
+
+        if ($customer === null) {
+            return null;
         }
 
+        $expectedType = $application->family === 'empresarial' ? 'company' : 'person';
+        if (($customer->customer_type ?? 'person') !== $expectedType) {
+            return null;
+        }
+
+        return (int) $customer->id;
+    }
+
+    private function legacyCustomerByDocument(AccountApplication $application): ?Cliente
+    {
         $applicant = $application->applicant_data ?? [];
         $documentType = $applicant['doc_type'] ?? $applicant['company_doc_type'] ?? null;
         $documentNumber = $applicant['doc_number'] ?? $applicant['company_doc_number'] ?? null;
@@ -107,12 +123,10 @@ class ControladorSolicitudesCuenta extends Controller
             return null;
         }
 
-        $customerId = Cliente::query()
+        return Cliente::query()
             ->where('doc_type', $documentType)
             ->where('doc_number', $documentNumber)
-            ->value('id');
-
-        return $customerId === null ? null : (int) $customerId;
+            ->first();
     }
 
     public function reject(int $application): RedirectResponse
