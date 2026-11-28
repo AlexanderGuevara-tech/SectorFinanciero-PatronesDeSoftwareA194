@@ -118,6 +118,14 @@ class ControladorPanel extends Controller
                 'permiso' => 'view-accounts',
             ],
             [
+                'identificador' => 'solicitudes',
+                'etiqueta' => 'Solicitudes de cuenta',
+                'descripcion' => 'Aprobación de solicitudes de apertura',
+                'estado' => 'activo',
+                'nombreRuta' => 'account-applications.index',
+                'permiso' => 'manage-accounts',
+            ],
+            [
                 'identificador' => 'usuarios',
                 'etiqueta' => 'Usuarios',
                 'descripcion' => 'Gestión de usuarios del sistema',
