@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Customer\CatalogoKyc;
 use App\Domain\Customer\Cliente;
+use App\Domain\Customer\PerfilKyc;
 use App\Domain\Customer\RepositorioClientes;
 use App\Http\Requests\PeticionClienteCrear;
 use Illuminate\Http\RedirectResponse;
@@ -28,33 +30,49 @@ class ControladorClientes extends Controller
             'clientes' => $clientes,
             'documento' => $documento,
             'usuario' => $request->user()->load('roles'),
-            'navegacion' => $this->navegacion(),
+            'navegacion' => ControladorPanel::navegacion(),
+        ]);
+    }
+
+    public function create(Request $request): View
+    {
+        return view('clientes.create', [
+            'catalogo' => new CatalogoKyc,
+            'usuario' => $request->user()->load('roles'),
+            'navegacion' => ControladorPanel::navegacion(),
         ]);
     }
 
     public function store(PeticionClienteCrear $request): RedirectResponse
     {
+        $datos = $request->validated();
         $cliente = new Cliente(
-            nombre: $request->validated('name'),
-            tipoDocumento: $request->validated('doc_type'),
-            numeroDocumento: $request->validated('doc_number'),
-            email: $request->validated('email'),
-            telefono: $request->validated('phone'),
+            nombre: trim($datos['first_names'].' '.$datos['last_names']),
+            tipoDocumento: $datos['doc_type'],
+            numeroDocumento: $datos['doc_number'],
+            email: $datos['email'],
+            telefono: $datos['phone'],
+            perfil: new PerfilKyc(
+                nombres: $datos['first_names'],
+                apellidos: $datos['last_names'],
+                fechaNacimiento: $datos['birth_date'],
+                nacionalidad: $datos['nationality'],
+                sexo: $datos['gender'],
+                estadoCivil: $datos['marital_status'],
+                estado: $datos['state'],
+                ciudad: $datos['city'],
+                direccion: $datos['address'],
+                codigoPostal: $datos['postal_code'],
+                ocupacion: $datos['occupation'],
+                situacionLaboral: $datos['employment_status'],
+                empleador: ($datos['employer'] ?? '') === '' ? null : $datos['employer'],
+                ingresoMensual: (string) $datos['monthly_income'],
+                monedaIngreso: $datos['income_currency'],
+                origenFondos: $datos['source_of_funds'],
+            ),
         );
         $this->repositorio->guardar($cliente);
 
         return redirect()->route('admin.clientes.index')->with('exito', 'Cliente creado correctamente.');
-    }
-
-    private function navegacion(): array
-    {
-        return [
-            ['identificador' => 'panel', 'etiqueta' => 'Panel', 'descripcion' => 'Resumen de CORE', 'estado' => 'activo', 'nombreRuta' => 'dashboard', 'permiso' => null],
-            ['identificador' => 'cuentas', 'etiqueta' => 'Cuentas', 'descripcion' => 'Gestión de cuentas bancarias', 'estado' => 'activo', 'nombreRuta' => 'accounts.index', 'permiso' => 'view-accounts'],
-            ['identificador' => 'usuarios', 'etiqueta' => 'Usuarios', 'descripcion' => 'Gestión de usuarios del sistema', 'estado' => 'activo', 'nombreRuta' => 'admin.users.index', 'permiso' => 'manage-users'],
-            ['identificador' => 'roles', 'etiqueta' => 'Roles', 'descripcion' => 'Gestión de roles y permisos', 'estado' => 'activo', 'nombreRuta' => 'admin.roles.index', 'permiso' => 'manage-users'],
-            ['identificador' => 'clientes', 'etiqueta' => 'Clientes', 'descripcion' => 'Gestión de clientes bancarios', 'estado' => 'activo', 'nombreRuta' => 'admin.clientes.index', 'permiso' => 'manage-customers'],
-            ['identificador' => 'adapters', 'etiqueta' => 'Adapter demo', 'descripcion' => 'Validaciones simuladas de transferencias', 'estado' => 'activo', 'nombreRuta' => 'admin.adapters.demo', 'permiso' => 'manage-accounts'],
-        ];
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Infrastructure\Persistence;
 
 use App\Domain\Customer\Cliente as ClienteDominio;
+use App\Domain\Customer\PerfilKyc;
 use App\Domain\Customer\RepositorioClientes;
 
 final class RepositorioClientesEloquent implements RepositorioClientes
@@ -18,6 +19,27 @@ final class RepositorioClientesEloquent implements RepositorioClientes
         $modelo->doc_number = $cliente->numeroDocumento();
         $modelo->email = $cliente->email();
         $modelo->phone = $cliente->telefono();
+
+        $perfil = $cliente->perfil();
+        if ($perfil !== null) {
+            $modelo->first_names = $perfil->nombres;
+            $modelo->last_names = $perfil->apellidos;
+            $modelo->birth_date = $perfil->fechaNacimiento;
+            $modelo->nationality = $perfil->nacionalidad;
+            $modelo->gender = $perfil->sexo;
+            $modelo->marital_status = $perfil->estadoCivil;
+            $modelo->state = $perfil->estado;
+            $modelo->city = $perfil->ciudad;
+            $modelo->address = $perfil->direccion;
+            $modelo->postal_code = $perfil->codigoPostal;
+            $modelo->occupation = $perfil->ocupacion;
+            $modelo->employment_status = $perfil->situacionLaboral;
+            $modelo->employer = $perfil->empleador;
+            $modelo->monthly_income = $perfil->ingresoMensual;
+            $modelo->income_currency = $perfil->monedaIngreso;
+            $modelo->source_of_funds = $perfil->origenFondos;
+        }
+
         $modelo->save();
 
         if ($cliente->id() === null) {
@@ -56,6 +78,24 @@ final class RepositorioClientesEloquent implements RepositorioClientes
             email: $modelo->email,
             telefono: $modelo->phone,
             id: (int) $modelo->id,
+            perfil: $modelo->first_names === null ? null : new PerfilKyc(
+                nombres: $modelo->first_names,
+                apellidos: $modelo->last_names,
+                fechaNacimiento: (string) $modelo->birth_date,
+                nacionalidad: $modelo->nationality,
+                sexo: $modelo->gender,
+                estadoCivil: $modelo->marital_status,
+                estado: $modelo->state,
+                ciudad: $modelo->city,
+                direccion: $modelo->address,
+                codigoPostal: $modelo->postal_code,
+                ocupacion: $modelo->occupation,
+                situacionLaboral: $modelo->employment_status,
+                empleador: $modelo->employer,
+                ingresoMensual: (string) $modelo->monthly_income,
+                monedaIngreso: $modelo->income_currency,
+                origenFondos: $modelo->source_of_funds,
+            ),
         );
     }
 }

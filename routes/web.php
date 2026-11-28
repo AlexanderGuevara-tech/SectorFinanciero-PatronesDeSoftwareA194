@@ -73,6 +73,7 @@ Route::middleware('auth')->group(function (): void {
 
     Route::middleware('can:manage-customers')->group(function (): void {
         Route::get('/admin/clientes', [ControladorClientes::class, 'index'])->name('admin.clientes.index');
+        Route::get('/admin/clientes/crear', [ControladorClientes::class, 'create'])->name('admin.clientes.create');
         Route::post('/admin/clientes', [ControladorClientes::class, 'store'])->name('admin.clientes.store');
     });
 

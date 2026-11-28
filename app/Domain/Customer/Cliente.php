@@ -11,7 +11,13 @@ final class Cliente
         private ?string $email = null,
         private ?string $telefono = null,
         private ?int $id = null,
+        private ?PerfilKyc $perfil = null,
     ) {}
+
+    public function perfil(): ?PerfilKyc
+    {
+        return $this->perfil;
+    }
 
     public function id(): ?int
     {
