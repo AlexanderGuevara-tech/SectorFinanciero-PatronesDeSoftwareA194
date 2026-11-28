@@ -4,6 +4,10 @@ namespace App\Domain\Customer;
 
 final class Cliente
 {
+    public const TIPO_PERSONA = 'person';
+
+    public const TIPO_EMPRESA = 'company';
+
     public function __construct(
         private string $nombre,
         private string $tipoDocumento,
@@ -12,7 +16,28 @@ final class Cliente
         private ?string $telefono = null,
         private ?int $id = null,
         private ?PerfilKyc $perfil = null,
-    ) {}
+        private ?PerfilEmpresa $perfilEmpresa = null,
+        private string $tipo = self::TIPO_PERSONA,
+    ) {
+        if ($perfilEmpresa !== null) {
+            $this->tipo = self::TIPO_EMPRESA;
+        }
+    }
+
+    public function tipo(): string
+    {
+        return $this->tipo;
+    }
+
+    public function esEmpresa(): bool
+    {
+        return $this->tipo === self::TIPO_EMPRESA;
+    }
+
+    public function perfilEmpresa(): ?PerfilEmpresa
+    {
+        return $this->perfilEmpresa;
+    }
 
     public function perfil(): ?PerfilKyc
     {

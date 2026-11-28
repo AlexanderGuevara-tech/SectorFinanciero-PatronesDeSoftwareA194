@@ -75,6 +75,8 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/admin/clientes', [ControladorClientes::class, 'index'])->name('admin.clientes.index');
         Route::get('/admin/clientes/crear', [ControladorClientes::class, 'create'])->name('admin.clientes.create');
         Route::post('/admin/clientes', [ControladorClientes::class, 'store'])->name('admin.clientes.store');
+        Route::get('/admin/clientes/crear-empresa', [ControladorClientes::class, 'createEmpresa'])->name('admin.clientes.empresa.create');
+        Route::post('/admin/clientes/empresas', [ControladorClientes::class, 'storeEmpresa'])->name('admin.clientes.empresa.store');
     });
 
     Route::post('/logout', [ControladorAutenticacion::class, 'destroy'])->name('logout');

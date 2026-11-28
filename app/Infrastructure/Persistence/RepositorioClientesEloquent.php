@@ -3,6 +3,7 @@
 namespace App\Infrastructure\Persistence;
 
 use App\Domain\Customer\Cliente as ClienteDominio;
+use App\Domain\Customer\PerfilEmpresa;
 use App\Domain\Customer\PerfilKyc;
 use App\Domain\Customer\RepositorioClientes;
 
@@ -14,6 +15,7 @@ final class RepositorioClientesEloquent implements RepositorioClientes
             ? new Cliente
             : Cliente::query()->findOrFail($cliente->id());
 
+        $modelo->customer_type = $cliente->tipo();
         $modelo->name = $cliente->nombre();
         $modelo->doc_type = $cliente->tipoDocumento();
         $modelo->doc_number = $cliente->numeroDocumento();
@@ -38,6 +40,28 @@ final class RepositorioClientesEloquent implements RepositorioClientes
             $modelo->monthly_income = $perfil->ingresoMensual;
             $modelo->income_currency = $perfil->monedaIngreso;
             $modelo->source_of_funds = $perfil->origenFondos;
+        }
+
+        $empresa = $cliente->perfilEmpresa();
+        if ($empresa !== null) {
+            $modelo->trade_name = $empresa->nombreComercial;
+            $modelo->nit_check_digit = $empresa->digitoVerificacion;
+            $modelo->legal_form = $empresa->tipoSociedad;
+            $modelo->incorporation_date = $empresa->fechaConstitucion;
+            $modelo->ciiu_code = $empresa->codigoCiiu;
+            $modelo->state = $empresa->departamento;
+            $modelo->city = $empresa->ciudad;
+            $modelo->address = $empresa->direccion;
+            $modelo->postal_code = $empresa->codigoPostal;
+            $modelo->legal_rep_first_names = $empresa->representanteNombres;
+            $modelo->legal_rep_last_names = $empresa->representanteApellidos;
+            $modelo->legal_rep_doc_type = $empresa->representanteTipoDocumento;
+            $modelo->legal_rep_doc_number = $empresa->representanteNumeroDocumento;
+            $modelo->legal_rep_position = $empresa->representanteCargo;
+            $modelo->monthly_income = $empresa->ingresoMensual;
+            $modelo->total_assets = $empresa->activosTotales;
+            $modelo->income_currency = $empresa->monedaIngreso;
+            $modelo->source_of_funds = $empresa->origenFondos;
         }
 
         $modelo->save();
@@ -96,6 +120,27 @@ final class RepositorioClientesEloquent implements RepositorioClientes
                 monedaIngreso: $modelo->income_currency,
                 origenFondos: $modelo->source_of_funds,
             ),
+            perfilEmpresa: $modelo->legal_form === null ? null : new PerfilEmpresa(
+                nombreComercial: $modelo->trade_name,
+                digitoVerificacion: $modelo->nit_check_digit,
+                tipoSociedad: $modelo->legal_form,
+                fechaConstitucion: (string) $modelo->incorporation_date,
+                codigoCiiu: $modelo->ciiu_code,
+                departamento: $modelo->state,
+                ciudad: $modelo->city,
+                direccion: $modelo->address,
+                codigoPostal: $modelo->postal_code,
+                representanteNombres: $modelo->legal_rep_first_names,
+                representanteApellidos: $modelo->legal_rep_last_names,
+                representanteTipoDocumento: $modelo->legal_rep_doc_type,
+                representanteNumeroDocumento: $modelo->legal_rep_doc_number,
+                representanteCargo: $modelo->legal_rep_position,
+                ingresoMensual: (string) $modelo->monthly_income,
+                activosTotales: (string) $modelo->total_assets,
+                monedaIngreso: $modelo->income_currency,
+                origenFondos: $modelo->source_of_funds,
+            ),
+            tipo: $modelo->customer_type ?? ClienteDominio::TIPO_PERSONA,
         );
     }
 }

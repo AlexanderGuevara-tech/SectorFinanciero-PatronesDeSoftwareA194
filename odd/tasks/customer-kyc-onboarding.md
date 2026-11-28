@@ -15,8 +15,8 @@ Branch: `feat/banking-workflows`.
 
 ## Tasks
 
-- T0 [S1-S5] inline — person KYC wizard + unified menu (done before tracking) — commits: see Log L8
-- T1 [S7] inline — company customer KYC onboarding (migration, domain, request, wizard, tests) — commit: pending
+- T0 [S1-S5] inline — person KYC wizard + unified menu — commits: d8bf2ae, 47d798d
+- T1 [S7] inline + worker — company customer KYC onboarding. Done inline: tests `tests/Feature/AltaEmpresaKycTest.php` (RED), migration `2026_11_28_000002_add_company_profile_to_customers_table.php`, `Nit`, `PerfilEmpresa`, `Cliente::tipo()/esEmpresa()/perfilEmpresa()`, repository mapping. Remaining: request `PeticionEmpresaCrear` (NIT 9-10 digits, DV via `Nit::digitoVerificacion`, legal forms catalog incl. 'sas' => 'Sociedad por Acciones Simplificada (S.A.S.)', CIIU 4 digits, incorporation date not future, legal rep with person document types, address/phone/currency rules shared with `PeticionClienteCrear`), controller `createEmpresa/storeEmpresa`, routes `admin.clientes.empresa.create` (GET /admin/clientes/crear-empresa) and `admin.clientes.empresa.store` (POST /admin/clientes/empresas), wizard view (steps: Datos de la empresa, Domicilio, Representante legal, Perfil financiero, Confirmación) reusing the person wizard partials/JS, index link "Nueva empresa" — commit: see git log (feat(customers): add company KYC onboarding)
 - T2 [S6-S7] inline — account application selects existing customer; family must match customer type; approval uses the stored customer; remove dead `PeticionAbrirCuenta` — commit: pending
 
 ## Log

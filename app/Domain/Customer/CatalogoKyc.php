@@ -90,4 +90,14 @@ final class CatalogoKyc
         'herencia' => 'Herencia o donación',
         'otros' => 'Otros',
     ];
+
+    /** @var array<string, string> */
+    public const TIPOS_SOCIEDAD = [
+        'sas' => 'Sociedad por Acciones Simplificada (S.A.S.)',
+        'sa' => 'Sociedad Anónima (S.A.)',
+        'ltda' => 'Sociedad Limitada (Ltda.)',
+        'sca' => 'Sociedad en Comandita por Acciones (S.C.A.)',
+        'unipersonal' => 'Empresa unipersonal (E.U.)',
+        'esal' => 'Entidad sin ánimo de lucro (ESAL)',
+    ];
 }

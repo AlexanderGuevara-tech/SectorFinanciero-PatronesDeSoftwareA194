@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Domain\Customer\CatalogoKyc;
 use App\Domain\Customer\Cliente;
+use App\Domain\Customer\PerfilEmpresa;
 use App\Domain\Customer\PerfilKyc;
 use App\Domain\Customer\RepositorioClientes;
 use App\Http\Requests\PeticionClienteCrear;
+use App\Http\Requests\PeticionEmpresaCrear;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -74,5 +76,49 @@ class ControladorClientes extends Controller
         $this->repositorio->guardar($cliente);
 
         return redirect()->route('admin.clientes.index')->with('exito', 'Cliente creado correctamente.');
+    }
+
+    public function createEmpresa(Request $request): View
+    {
+        return view('clientes.create-empresa', [
+            'catalogo' => new CatalogoKyc,
+            'usuario' => $request->user()->load('roles'),
+            'navegacion' => ControladorPanel::navegacion(),
+        ]);
+    }
+
+    public function storeEmpresa(PeticionEmpresaCrear $request): RedirectResponse
+    {
+        $datos = $request->validated();
+        $cliente = new Cliente(
+            nombre: $datos['company_name'],
+            tipoDocumento: 'NIT',
+            numeroDocumento: $datos['doc_number'],
+            email: $datos['email'],
+            telefono: $datos['phone'],
+            perfilEmpresa: new PerfilEmpresa(
+                nombreComercial: ($datos['trade_name'] ?? '') === '' ? null : $datos['trade_name'],
+                digitoVerificacion: (string) $datos['nit_check_digit'],
+                tipoSociedad: $datos['legal_form'],
+                fechaConstitucion: $datos['incorporation_date'],
+                codigoCiiu: $datos['ciiu_code'],
+                departamento: $datos['state'],
+                ciudad: $datos['city'],
+                direccion: $datos['address'],
+                codigoPostal: $datos['postal_code'],
+                representanteNombres: $datos['legal_rep_first_names'],
+                representanteApellidos: $datos['legal_rep_last_names'],
+                representanteTipoDocumento: $datos['legal_rep_doc_type'],
+                representanteNumeroDocumento: $datos['legal_rep_doc_number'],
+                representanteCargo: $datos['legal_rep_position'],
+                ingresoMensual: (string) $datos['monthly_income'],
+                activosTotales: (string) $datos['total_assets'],
+                monedaIngreso: $datos['income_currency'],
+                origenFondos: $datos['source_of_funds'],
+            ),
+        );
+        $this->repositorio->guardar($cliente);
+
+        return redirect()->route('admin.clientes.index')->with('exito', 'Empresa registrada correctamente.');
     }
 }
