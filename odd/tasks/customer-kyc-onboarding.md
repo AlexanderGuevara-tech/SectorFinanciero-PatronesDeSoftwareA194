@@ -33,3 +33,4 @@ Branch: `feat/banking-workflows`.
 - L6: "faltan los menus de todos los modulos"
 - L7: "al Solicitar apertura de cuenta no se debe pedir los datos del cliente porque ya esta creado no?" → "Todo con cliente existente".
 - L8: Exploration: `POST /accounts` is `ControladorSolicitudesCuenta::store`; `PeticionAbrirCuenta` is unused; approval creates customers inline at `ControladorSolicitudesCuenta.php:81-89` (KYC bypass).
+- L9: Native review (risk, reliability) approved base ed939c7..07d8334 with 3 advisories (approval trusted stale customer / legacy family mismatch); fixed in de5d371 with tests. Independent verify: S1-S7 pass, full suite 360/360.
