@@ -63,22 +63,28 @@
                         <label for="account-type" class="text-sm font-semibold">Tipo de cuenta<select id="account-type" name="tipo" class="mt-2 block w-full rounded-lg border px-3 py-2">@foreach ($tiposCuenta as $tipoCuenta)<option value="{{ $tipoCuenta['identificador'] }}" @selected(old('tipo') === $tipoCuenta['identificador'])>{{ $tipoCuenta['etiqueta'] }}</option>@endforeach</select></label>
                         <label for="applicant-type" class="text-sm font-semibold">Tipo de solicitante<select id="applicant-type" name="familia" class="mt-2 block w-full rounded-lg border px-3 py-2"><option value="personal" @selected(old('familia', 'personal') === 'personal')>Persona natural</option><option value="empresarial" @selected(old('familia') === 'empresarial')>Empresa</option></select></label>
                     </div>
-                    <fieldset id="personal-applicant-fields" class="grid gap-3 rounded-xl border border-indigo-200 p-4 sm:grid-cols-2" @if (old('familia', 'personal') === 'empresarial') hidden @endif><legend class="px-2 font-semibold">Datos de persona natural</legend>
-                        <label for="applicant-name" class="text-sm font-semibold">Nombre completo<input id="applicant-name" name="name" value="{{ old('name') }}" autocomplete="name" class="mt-1 block w-full rounded-lg border px-3 py-2">@error('name')<span class="block text-sm font-normal text-red-600">{{ $message }}</span>@enderror</label>
-                        <label for="applicant-doc-type" class="text-sm font-semibold">Tipo de documento<select id="applicant-doc-type" name="doc_type" class="mt-1 block w-full rounded-lg border px-3 py-2"><option value="CC" @selected(old('doc_type', 'CC') === 'CC')>CC ficticio</option><option value="DNI" @selected(old('doc_type') === 'DNI')>DNI ficticio</option><option value="RIF" @selected(old('doc_type') === 'RIF')>RIF ficticio</option></select>@error('doc_type')<span class="block text-sm font-normal text-red-600">{{ $message }}</span>@enderror</label>
-                        <label for="applicant-doc-number" class="text-sm font-semibold">Documento ficticio<input id="applicant-doc-number" name="doc_number" value="{{ old('doc_number') }}" class="mt-1 block w-full rounded-lg border px-3 py-2">@error('doc_number')<span class="block text-sm font-normal text-red-600">{{ $message }}</span>@enderror</label>
-                    </fieldset>
-                    <fieldset id="business-applicant-fields" class="grid gap-3 rounded-xl border border-indigo-200 p-4 sm:grid-cols-2" @if (old('familia', 'personal') !== 'empresarial') hidden @endif><legend class="px-2 font-semibold">Datos demostrativos de empresa y representante</legend>
-                        <label for="company-name" class="text-sm font-semibold">Razón social ficticia<input id="company-name" name="company_name" value="{{ old('company_name') }}" class="mt-1 block w-full rounded-lg border px-3 py-2">@error('company_name')<span class="block text-sm font-normal text-red-600">{{ $message }}</span>@enderror</label>
-                        <label for="company-doc-type" class="text-sm font-semibold">Tipo de identificación empresarial<input id="company-doc-type" name="company_doc_type" value="{{ old('company_doc_type', 'NIT demo') }}" class="mt-1 block w-full rounded-lg border px-3 py-2">@error('company_doc_type')<span class="block text-sm font-normal text-red-600">{{ $message }}</span>@enderror</label>
-                        <label for="company-doc-number" class="text-sm font-semibold">Identificación empresarial ficticia<input id="company-doc-number" name="company_doc_number" value="{{ old('company_doc_number') }}" class="mt-1 block w-full rounded-lg border px-3 py-2">@error('company_doc_number')<span class="block text-sm font-normal text-red-600">{{ $message }}</span>@enderror</label>
-                        <label for="representative-name" class="text-sm font-semibold">Nombre del representante<input id="representative-name" name="representative_name" value="{{ old('representative_name') }}" class="mt-1 block w-full rounded-lg border px-3 py-2">@error('representative_name')<span class="block text-sm font-normal text-red-600">{{ $message }}</span>@enderror</label>
-                        <label for="representative-doc-type" class="text-sm font-semibold">Tipo de documento del representante<select id="representative-doc-type" name="representative_doc_type" class="mt-1 block w-full rounded-lg border px-3 py-2"><option value="CC" @selected(old('representative_doc_type', 'CC') === 'CC')>CC ficticio</option><option value="DNI" @selected(old('representative_doc_type') === 'DNI')>DNI ficticio</option><option value="RIF" @selected(old('representative_doc_type') === 'RIF')>RIF ficticio</option></select>@error('representative_doc_type')<span class="block text-sm font-normal text-red-600">{{ $message }}</span>@enderror</label>
-                        <label for="representative-doc-number" class="text-sm font-semibold">Documento ficticio del representante<input id="representative-doc-number" name="representative_doc_number" value="{{ old('representative_doc_number') }}" class="mt-1 block w-full rounded-lg border px-3 py-2">@error('representative_doc_number')<span class="block text-sm font-normal text-red-600">{{ $message }}</span>@enderror</label>
-                    </fieldset>
-                    <div class="grid gap-3 sm:grid-cols-2">
-                        <label for="applicant-email" class="text-sm font-semibold">Correo de contacto (opcional)<input id="applicant-email" name="email" type="email" value="{{ old('email') }}" autocomplete="email" class="mt-1 block w-full rounded-lg border px-3 py-2">@error('email')<span class="block text-sm font-normal text-red-600">{{ $message }}</span>@enderror</label>
-                        <label for="applicant-phone" class="text-sm font-semibold">Teléfono de contacto (opcional)<input id="applicant-phone" name="phone" type="tel" value="{{ old('phone') }}" autocomplete="tel" class="mt-1 block w-full rounded-lg border px-3 py-2">@error('phone')<span class="block text-sm font-normal text-red-600">{{ $message }}</span>@enderror</label>
+                    <div class="rounded-xl border border-indigo-200 p-4">
+                        <label for="account-customer" class="text-sm font-semibold">Cliente<select id="account-customer" name="customer_id" required class="mt-1 block w-full rounded-lg border px-3 py-2">
+                            <option value="">Selecciona un cliente registrado</option>
+                            <optgroup label="Personas" data-familia="personal">
+                                @foreach ($clientes as $cliente)
+                                    @unless ($cliente->esEmpresa())
+                                        <option value="{{ $cliente->id() }}" data-familia="personal" @selected((string) old('customer_id') === (string) $cliente->id())>{{ $cliente->nombre() }} — {{ $cliente->tipoDocumento() }} {{ $cliente->numeroDocumento() }}</option>
+                                    @endunless
+                                @endforeach
+                            </optgroup>
+                            <optgroup label="Empresas" data-familia="empresarial">
+                                @foreach ($clientes as $cliente)
+                                    @if ($cliente->esEmpresa())
+                                        <option value="{{ $cliente->id() }}" data-familia="empresarial" @selected((string) old('customer_id') === (string) $cliente->id())>{{ $cliente->nombre() }} — {{ $cliente->tipoDocumento() }} {{ $cliente->numeroDocumento() }}</option>
+                                    @endif
+                                @endforeach
+                            </optgroup>
+                        </select>@error('customer_id')<span class="block text-sm font-normal text-red-600">{{ $message }}</span>@enderror</label>
+                        <p class="mt-2 text-sm text-indigo-900 dark:text-indigo-200">La cuenta se abre para un cliente ya registrado con su información KYC.</p>
+                        @if ($puedeGestionarClientes ?? false)
+                            <p class="mt-2 flex gap-4 text-sm"><a class="font-semibold text-indigo-700 underline dark:text-indigo-300" href="{{ route('admin.clientes.create') }}">Nuevo cliente</a><a class="font-semibold text-indigo-700 underline dark:text-indigo-300" href="{{ route('admin.clientes.empresa.create') }}">Nueva empresa</a></p>
+                        @endif
                     </div>
                     @error('tipo')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
                     @error('familia')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
@@ -87,22 +93,28 @@
                 <script>
                     (() => {
                         const applicantType = document.getElementById('applicant-type');
-                        const personalFields = document.getElementById('personal-applicant-fields');
-                        const businessFields = document.getElementById('business-applicant-fields');
+                        const customerSelect = document.getElementById('account-customer');
 
-                        if (!applicantType || !personalFields || !businessFields) {
+                        if (!applicantType || !customerSelect) {
                             return;
                         }
 
-                        const updateApplicantFields = () => {
-                            const isBusiness = applicantType.value === 'empresarial';
-                            personalFields.hidden = isBusiness;
-                            businessFields.hidden = !isBusiness;
+                        const updateCustomerOptions = () => {
+                            const familia = applicantType.value;
+                            customerSelect.querySelectorAll('optgroup').forEach((group) => {
+                                const matches = group.dataset.familia === familia;
+                                group.hidden = !matches;
+                                group.disabled = !matches;
+                            });
+                            const selected = customerSelect.selectedOptions[0];
+                            if (selected && selected.dataset.familia && selected.dataset.familia !== familia) {
+                                customerSelect.value = '';
+                            }
                         };
 
-                        applicantType.addEventListener('change', updateApplicantFields);
-                        applicantType.addEventListener('input', updateApplicantFields);
-                        updateApplicantFields();
+                        applicantType.addEventListener('change', updateCustomerOptions);
+                        applicantType.addEventListener('input', updateCustomerOptions);
+                        updateCustomerOptions();
                     })();
                 </script>
             </section>

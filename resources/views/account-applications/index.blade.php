@@ -11,6 +11,9 @@
         @if (session('exito'))
             <p role="status" class="rounded-lg bg-green-100 p-3 text-green-900">{{ session('exito') }}</p>
         @endif
+        @if (session('error'))
+            <p role="alert" class="rounded-lg bg-red-100 p-3 text-red-900">{{ session('error') }}</p>
+        @endif
         @error('application')
             <p role="alert" class="rounded-lg bg-red-100 p-3 text-red-900">{{ $message }}</p>
         @enderror
@@ -20,8 +23,8 @@
                 <article class="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
                     <div class="flex flex-wrap items-start justify-between gap-4">
                         <div>
-                            <h2 class="text-xl font-semibold">{{ $application->applicant_type === 'company' ? $application->applicant_data['company_name'] : $application->applicant_data['name'] }}</h2>
-                            <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">{{ $application->applicant_type === 'company' ? 'Empresa · representante: '.$application->applicant_data['representative_name'] : 'Persona natural' }} · {{ $application->account_type }} · {{ $application->family === 'empresarial' ? 'Empresarial' : 'Personal' }}</p>
+                            <h2 class="text-xl font-semibold">{{ $application->applicant_data['name'] ?? $application->applicant_data['company_name'] ?? '' }}</h2>
+                            <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">{{ $application->applicant_type === 'company' ? 'Empresa' : 'Persona natural' }}{{ isset($application->applicant_data['doc_number']) ? ' · '.($application->applicant_data['doc_type'] ?? '').' '.$application->applicant_data['doc_number'] : '' }} · {{ $application->account_type }} · {{ $application->family === 'empresarial' ? 'Empresarial' : 'Personal' }}</p>
                             <p class="mt-1 text-sm">{{ ucfirst($application->status) }} · Solicitud #{{ $application->id }}</p>
                             @if ($application->decided_at)
                                 <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Decidida por {{ $application->reviewer?->name ?? 'usuario eliminado' }} el {{ $application->decided_at->format('Y-m-d H:i') }}@if ($application->decision_reason) · Motivo: {{ $application->decision_reason }}@endif</p>

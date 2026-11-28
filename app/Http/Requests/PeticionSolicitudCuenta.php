@@ -4,11 +4,26 @@ namespace App\Http\Requests;
 
 use App\Domain\Account\CatalogoTiposCuenta;
 use App\Domain\Account\DefinicionTipoCuenta;
+use App\Domain\Customer\Cliente as ClienteDominio;
+use App\Infrastructure\Persistence\Cliente;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class PeticionSolicitudCuenta extends FormRequest
 {
+    /**
+     * Customer data must come from the registered customer, never from the form.
+     *
+     * @var list<string>
+     */
+    private const CAMPOS_CLIENTE_EN_LINEA = [
+        'name', 'doc_type', 'doc_number',
+        'company_name', 'company_doc_type', 'company_doc_number',
+        'representative_name', 'representative_doc_type', 'representative_doc_number',
+        'email', 'phone',
+    ];
+
     public function authorize(): bool
     {
         return $this->user()?->can('manage-accounts') ?? false;
@@ -24,21 +39,38 @@ class PeticionSolicitudCuenta extends FormRequest
             app(CatalogoTiposCuenta::class)->listar(),
         );
 
-        return [
+        $rules = [
             'tipo' => ['required', 'string', Rule::in($accountTypes)],
             'familia' => ['required', 'string', Rule::in(['personal', 'empresarial'])],
-            'customer_id' => ['prohibited'],
-            'name' => ['required_if:familia,personal', 'nullable', 'string', 'max:255'],
-            'doc_type' => ['required_if:familia,personal', 'nullable', 'string', Rule::in(['DNI', 'CC', 'RIF'])],
-            'doc_number' => ['required_if:familia,personal', 'nullable', 'string', 'max:100'],
-            'company_name' => ['required_if:familia,empresarial', 'nullable', 'string', 'max:255'],
-            'company_doc_type' => ['required_if:familia,empresarial', 'nullable', 'string', 'max:50'],
-            'company_doc_number' => ['required_if:familia,empresarial', 'nullable', 'string', 'max:100'],
-            'representative_name' => ['required_if:familia,empresarial', 'nullable', 'string', 'max:255'],
-            'representative_doc_type' => ['required_if:familia,empresarial', 'nullable', 'string', Rule::in(['DNI', 'CC', 'RIF'])],
-            'representative_doc_number' => ['required_if:familia,empresarial', 'nullable', 'string', 'max:100'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:50'],
+            'customer_id' => [
+                'bail',
+                'required',
+                'integer',
+                Rule::exists('customers', 'id')->whereNull('deleted_at'),
+                $this->familiaCorrespondeAlTipoDeCliente(...),
+            ],
         ];
+
+        foreach (self::CAMPOS_CLIENTE_EN_LINEA as $campo) {
+            $rules[$campo] = ['prohibited'];
+        }
+
+        return $rules;
+    }
+
+    private function familiaCorrespondeAlTipoDeCliente(string $attribute, mixed $value, Closure $fail): void
+    {
+        $familia = $this->input('familia');
+
+        if (! in_array($familia, ['personal', 'empresarial'], true)) {
+            return;
+        }
+
+        $tipoEsperado = $familia === 'empresarial' ? ClienteDominio::TIPO_EMPRESA : ClienteDominio::TIPO_PERSONA;
+        $tipoCliente = Cliente::query()->whereKey((int) $value)->value('customer_type') ?? ClienteDominio::TIPO_PERSONA;
+
+        if ($tipoCliente !== $tipoEsperado) {
+            $fail('La familia de la cuenta no corresponde al tipo de cliente.');
+        }
     }
 }

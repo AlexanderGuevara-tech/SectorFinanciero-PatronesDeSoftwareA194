@@ -21,4 +21,17 @@ class ClienteFactory extends Factory
             'phone' => fake()->phoneNumber(),
         ];
     }
+
+    /**
+     * A company (persona jurídica) customer identified by NIT.
+     */
+    public function empresa(): static
+    {
+        return $this->state(fn (): array => [
+            'name' => fake()->company(),
+            'customer_type' => 'company',
+            'doc_type' => 'NIT',
+            'doc_number' => fake()->unique()->numerify('#########'),
+        ]);
+    }
 }

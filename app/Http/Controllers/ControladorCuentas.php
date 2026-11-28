@@ -84,6 +84,7 @@ class ControladorCuentas extends Controller
             'evidenciaSingleton' => $evidenciaSingleton,
             'usuario' => $usuario->load('roles'),
             'puedeCrearCuenta' => $usuario->can('manage-accounts'),
+            'puedeGestionarClientes' => $usuario->can('manage-customers'),
         ]);
     }
 

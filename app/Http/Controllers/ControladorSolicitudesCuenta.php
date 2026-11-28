@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Application\Account\AbrirCuenta;
+use App\Domain\Customer\Cliente as ClienteDominio;
 use App\Http\Requests\PeticionSolicitudCuenta;
 use App\Infrastructure\Persistence\Cliente;
 use App\Models\AccountApplication;
@@ -30,30 +31,16 @@ class ControladorSolicitudesCuenta extends Controller
     public function store(PeticionSolicitudCuenta $request): RedirectResponse
     {
         $data = $request->validated();
-        $company = $data['familia'] === 'empresarial';
-        $applicantData = $company
-            ? [
-                'company_name' => $data['company_name'],
-                'company_doc_type' => $data['company_doc_type'],
-                'company_doc_number' => $data['company_doc_number'],
-                'representative_name' => $data['representative_name'],
-                'representative_doc_type' => $data['representative_doc_type'],
-                'representative_doc_number' => $data['representative_doc_number'],
-                'email' => $data['email'] ?? null,
-                'phone' => $data['phone'] ?? null,
-            ]
-            : [
-                'name' => $data['name'],
-                'doc_type' => $data['doc_type'],
-                'doc_number' => $data['doc_number'],
-                'email' => $data['email'] ?? null,
-                'phone' => $data['phone'] ?? null,
-            ];
+        $customer = Cliente::query()->findOrFail((int) $data['customer_id']);
 
         AccountApplication::query()->create([
-            'applicant_type' => $company ? 'company' : 'person',
-            'applicant_data' => $applicantData,
-            'customer_id' => null,
+            'applicant_type' => ($customer->customer_type ?? ClienteDominio::TIPO_PERSONA) === ClienteDominio::TIPO_EMPRESA ? 'company' : 'person',
+            'applicant_data' => [
+                'name' => $customer->name,
+                'doc_type' => $customer->doc_type,
+                'doc_number' => $customer->doc_number,
+            ],
+            'customer_id' => (int) $customer->id,
             'account_type' => $data['tipo'],
             'family' => $data['familia'],
             'status' => 'pending',
@@ -65,29 +52,16 @@ class ControladorSolicitudesCuenta extends Controller
 
     public function approve(int $application, AbrirCuenta $abrirCuenta): RedirectResponse
     {
-        DB::transaction(function () use ($application, $abrirCuenta): void {
+        $approved = DB::transaction(function () use ($application, $abrirCuenta): bool {
             $accountApplication = AccountApplication::query()->lockForUpdate()->findOrFail($application);
             $this->ensurePending($accountApplication);
             $this->ensureIndependentReviewer($accountApplication);
 
-            $applicant = $accountApplication->applicant_data;
-            $documentType = $accountApplication->applicant_type === 'company' ? $applicant['company_doc_type'] : $applicant['doc_type'];
-            $documentNumber = $accountApplication->applicant_type === 'company' ? $applicant['company_doc_number'] : $applicant['doc_number'];
-            $customer = Cliente::query()
-                ->where('doc_type', $documentType)
-                ->where('doc_number', $documentNumber)
-                ->first();
+            $customerId = $this->registeredCustomerId($accountApplication);
 
-            if ($customer === null) {
-                $customer = Cliente::query()->create([
-                    'name' => $accountApplication->applicant_type === 'company' ? $applicant['company_name'] : $applicant['name'],
-                    'doc_type' => $documentType,
-                    'doc_number' => $documentNumber,
-                    'email' => $applicant['email'] ?? null,
-                    'phone' => $applicant['phone'] ?? null,
-                ]);
+            if ($customerId === null) {
+                return false;
             }
-            $customerId = (int) $customer->id;
 
             $account = $abrirCuenta->ejecutar(
                 tipo: $accountApplication->account_type,
@@ -103,9 +77,42 @@ class ControladorSolicitudesCuenta extends Controller
                 'decided_by' => auth()->id(),
                 'decided_at' => now(),
             ]);
+
+            return true;
         });
 
+        if (! $approved) {
+            return redirect()->route('account-applications.index')
+                ->with('error', 'El solicitante no está registrado como cliente. Registralo antes de aprobar.');
+        }
+
         return redirect()->route('account-applications.index')->with('exito', 'Solicitud aprobada y cuenta activada.');
+    }
+
+    /**
+     * Resolve the registered customer of an application; legacy applications without
+     * a linked customer are matched by their stored document. Never creates customers.
+     */
+    private function registeredCustomerId(AccountApplication $application): ?int
+    {
+        if ($application->customer_id !== null) {
+            return (int) $application->customer_id;
+        }
+
+        $applicant = $application->applicant_data ?? [];
+        $documentType = $applicant['doc_type'] ?? $applicant['company_doc_type'] ?? null;
+        $documentNumber = $applicant['doc_number'] ?? $applicant['company_doc_number'] ?? null;
+
+        if ($documentType === null || $documentNumber === null) {
+            return null;
+        }
+
+        $customerId = Cliente::query()
+            ->where('doc_type', $documentType)
+            ->where('doc_number', $documentNumber)
+            ->value('id');
+
+        return $customerId === null ? null : (int) $customerId;
     }
 
     public function reject(int $application): RedirectResponse

@@ -22,17 +22,17 @@ class ManageAccountsGateTest extends TestCase
         $this->artisan('migrate');
 
         $usuario = $this->usuarioConPermiso('manage-accounts');
+        $cliente = Cliente::factory()->create();
 
         $response = $this->actingAs($usuario)->post(route('accounts.store'), [
             'tipo' => 'savings',
             'familia' => 'personal',
-            'name' => 'Demo Applicant',
-            'doc_type' => 'CC',
-            'doc_number' => 'DEMO-3001',
+            'customer_id' => $cliente->id,
         ]);
 
         $response->assertRedirect(route('account-applications.index'));
         $this->assertDatabaseHas('account_applications', [
+            'customer_id' => $cliente->id,
             'applicant_type' => 'person',
             'status' => 'pending',
             'account_type' => 'savings',

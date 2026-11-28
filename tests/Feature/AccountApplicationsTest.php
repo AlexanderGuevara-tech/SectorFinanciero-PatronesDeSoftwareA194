@@ -13,37 +13,30 @@ class AccountApplicationsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_account_application_form_has_associated_labels_and_type_specific_groups(): void
+    public function test_account_application_form_has_associated_labels_and_customer_select(): void
     {
         $reviewer = $this->reviewer();
 
         $this->actingAs($reviewer)->get(route('accounts.index'))
             ->assertOk()
-            ->assertSee('for="applicant-name"', false)
-            ->assertSee('for="applicant-email"', false)
-            ->assertSee('for="applicant-phone"', false)
-            ->assertSee('id="personal-applicant-fields"', false)
-            ->assertSee('id="business-applicant-fields"', false)
+            ->assertSee('for="account-customer"', false)
+            ->assertSee('id="account-customer"', false)
+            ->assertDontSee('id="personal-applicant-fields"', false)
+            ->assertDontSee('id="business-applicant-fields"', false)
             ->assertSee('applicantType.addEventListener', false);
     }
 
-    public function test_account_application_validation_errors_render_for_email_and_phone(): void
+    public function test_account_application_validation_errors_render_for_customer(): void
     {
         $reviewer = $this->reviewer();
 
-        $response = $this->followingRedirects()->actingAs($reviewer)->from(route('accounts.index'))->post(route('accounts.store'), [
+        $this->followingRedirects()->actingAs($reviewer)->from(route('accounts.index'))->post(route('accounts.store'), [
             'tipo' => 'savings',
             'familia' => 'personal',
-            'name' => 'Ada Lovelace',
-            'doc_type' => 'CC',
-            'doc_number' => 'DEMO-1001',
-            'email' => 'invalid-email',
-            'phone' => str_repeat('x', 100),
+            'customer_id' => 999999,
         ])->assertOk()
-            ->assertSee('id="applicant-email"', false)
-            ->assertSee('id="applicant-phone"', false)
-            ->assertSee('validation.email')
-            ->assertSee('validation.max.string');
+            ->assertSee('id="account-customer"', false)
+            ->assertSee('validation.exists');
 
         $this->assertDatabaseCount('account_applications', 0);
         $this->assertDatabaseCount('accounts', 0);
@@ -52,27 +45,25 @@ class AccountApplicationsTest extends TestCase
     public function test_personal_submission_creates_a_pending_application_without_an_account(): void
     {
         $reviewer = $this->reviewer();
+        $customer = Cliente::factory()->create(['name' => 'Ada Lovelace']);
 
         $response = $this->actingAs($reviewer)->post(route('accounts.store'), [
             'tipo' => 'savings',
             'familia' => 'personal',
-            'name' => 'Ada Lovelace',
-            'doc_type' => 'CC',
-            'doc_number' => 'DEMO-1001',
-            'email' => 'ada@example.test',
-            'phone' => '555-0101',
+            'customer_id' => $customer->id,
         ]);
 
         $response->assertRedirect(route('account-applications.index'));
         $this->assertDatabaseHas('account_applications', [
             'applicant_type' => 'person',
             'status' => 'pending',
+            'customer_id' => $customer->id,
             'applicant_data->name' => 'Ada Lovelace',
         ]);
         $this->assertDatabaseCount('accounts', 0);
     }
 
-    public function test_submission_rejects_forged_customer_association_without_side_effects(): void
+    public function test_submission_links_the_selected_registered_customer(): void
     {
         $reviewer = $this->reviewer();
         $customer = Cliente::factory()->create();
@@ -80,110 +71,87 @@ class AccountApplicationsTest extends TestCase
         $this->actingAs($reviewer)->post(route('accounts.store'), [
             'tipo' => 'savings',
             'familia' => 'personal',
-            'name' => 'Ada Lovelace',
-            'doc_type' => 'CC',
-            'doc_number' => 'DEMO-FORGED-1001',
             'customer_id' => $customer->id,
-        ])->assertRedirect()->assertSessionHasErrors(['customer_id']);
+        ])->assertRedirect(route('account-applications.index'))->assertSessionHasNoErrors();
 
-        $this->assertDatabaseCount('account_applications', 0);
+        $this->assertDatabaseHas('account_applications', ['customer_id' => $customer->id, 'status' => 'pending']);
         $this->assertDatabaseCount('accounts', 0);
         $this->assertDatabaseCount('customers', 1);
     }
 
-    public function test_approval_does_not_link_a_different_existing_customer_and_creates_applicant_customer(): void
+    public function test_approval_uses_the_stored_customer_and_does_not_create_one(): void
     {
         $reviewer = $this->reviewer();
-        $unrelatedCustomer = Cliente::factory()->create([
-            'name' => 'Unrelated Customer',
-            'doc_type' => 'CC',
-            'doc_number' => 'UNRELATED-100',
-        ]);
-        $applicationId = $this->createTestApplication($unrelatedCustomer->id);
+        $storedCustomer = Cliente::factory()->create();
+        Cliente::factory()->create(['name' => 'Unrelated Customer', 'doc_type' => 'CC', 'doc_number' => 'UNRELATED-100']);
+        $applicationId = $this->createTestApplication($storedCustomer->id);
 
         $this->actingAs($reviewer)->post(route('account-applications.approve', $applicationId))
             ->assertRedirect(route('account-applications.index'));
 
-        $applicantData = json_decode(\DB::table('account_applications')->find($applicationId)->applicant_data, true);
-        $newCustomer = Cliente::query()->where('doc_number', $applicantData['doc_number'])->first();
-        $this->assertNotNull($newCustomer);
-        $this->assertNotSame($unrelatedCustomer->id, $newCustomer->id);
-        $this->assertDatabaseHas('accounts', ['customer_id' => $newCustomer->id, 'tipo' => 'savings']);
-        $this->assertDatabaseHas('account_applications', ['id' => $applicationId, 'customer_id' => $newCustomer->id]);
+        $this->assertDatabaseCount('customers', 2);
+        $this->assertDatabaseHas('accounts', ['customer_id' => $storedCustomer->id, 'tipo' => 'savings']);
+        $this->assertDatabaseHas('account_applications', ['id' => $applicationId, 'customer_id' => $storedCustomer->id]);
     }
 
-    public function test_personal_application_requires_fictitious_identity_fields(): void
+    public function test_personal_application_requires_a_customer(): void
     {
         $reviewer = $this->reviewer();
 
         $this->actingAs($reviewer)->post(route('accounts.store'), [
             'tipo' => 'savings',
             'familia' => 'personal',
-        ])->assertRedirect()->assertSessionHasErrors(['name', 'doc_type', 'doc_number']);
-
-        $this->assertDatabaseCount('account_applications', 0);
-        $this->assertDatabaseCount('accounts', 0);
-    }
-
-    public function test_company_application_requires_company_and_representative_fields(): void
-    {
-        $reviewer = $this->reviewer();
-
-        $this->actingAs($reviewer)->post(route('accounts.store'), [
-            'tipo' => 'checking',
-            'familia' => 'empresarial',
-            'company_name' => 'Example Demo Ltd',
-        ])->assertRedirect()->assertSessionHasErrors([
-            'company_doc_type', 'company_doc_number', 'representative_name', 'representative_doc_type', 'representative_doc_number',
-        ]);
-
-        $this->assertDatabaseCount('account_applications', 0);
-        $this->assertDatabaseCount('accounts', 0);
-    }
-
-    public function test_company_submission_rejects_forged_customer_association_without_side_effects(): void
-    {
-        $reviewer = $this->reviewer();
-        $customer = Cliente::factory()->create();
-
-        $this->actingAs($reviewer)->post(route('accounts.store'), [
-            'tipo' => 'checking',
-            'familia' => 'empresarial',
-            'company_name' => 'Demo Company SAS',
-            'company_doc_type' => 'NIT',
-            'company_doc_number' => 'DEMO-FORGED-BIZ-100',
-            'representative_name' => 'Grace Hopper',
-            'representative_doc_type' => 'CC',
-            'representative_doc_number' => 'DEMO-FORGED-PERSON-100',
-            'customer_id' => $customer->id,
         ])->assertRedirect()->assertSessionHasErrors(['customer_id']);
 
         $this->assertDatabaseCount('account_applications', 0);
         $this->assertDatabaseCount('accounts', 0);
-        $this->assertDatabaseCount('customers', 1);
     }
 
-    public function test_company_application_keeps_company_and_representative_data_distinct(): void
+    public function test_company_application_requires_a_customer(): void
     {
         $reviewer = $this->reviewer();
 
         $this->actingAs($reviewer)->post(route('accounts.store'), [
             'tipo' => 'checking',
             'familia' => 'empresarial',
-            'company_name' => 'Demo Company SAS',
-            'company_doc_type' => 'NIT',
-            'company_doc_number' => 'DEMO-9001',
-            'representative_name' => 'Grace Hopper',
-            'representative_doc_type' => 'CC',
-            'representative_doc_number' => 'DEMO-2001',
-            'email' => 'contact@example.test',
-            'phone' => '555-0202',
+        ])->assertRedirect()->assertSessionHasErrors(['customer_id']);
+
+        $this->assertDatabaseCount('account_applications', 0);
+        $this->assertDatabaseCount('accounts', 0);
+    }
+
+    public function test_company_submission_links_the_selected_company_customer(): void
+    {
+        $reviewer = $this->reviewer();
+        $company = Cliente::factory()->empresa()->create();
+
+        $this->actingAs($reviewer)->post(route('accounts.store'), [
+            'tipo' => 'checking',
+            'familia' => 'empresarial',
+            'customer_id' => $company->id,
+        ])->assertRedirect(route('account-applications.index'))->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('account_applications', ['customer_id' => $company->id, 'applicant_type' => 'company']);
+        $this->assertDatabaseCount('accounts', 0);
+        $this->assertDatabaseCount('customers', 1);
+    }
+
+    public function test_company_application_snapshots_the_company_customer(): void
+    {
+        $reviewer = $this->reviewer();
+        $company = Cliente::factory()->empresa()->create(['name' => 'Demo Company SAS', 'doc_number' => '900900900']);
+
+        $this->actingAs($reviewer)->post(route('accounts.store'), [
+            'tipo' => 'checking',
+            'familia' => 'empresarial',
+            'customer_id' => $company->id,
         ])->assertRedirect(route('account-applications.index'));
 
         $this->assertDatabaseHas('account_applications', [
             'applicant_type' => 'company',
-            'applicant_data->company_name' => 'Demo Company SAS',
-            'applicant_data->representative_name' => 'Grace Hopper',
+            'applicant_data->name' => 'Demo Company SAS',
+            'applicant_data->doc_type' => 'NIT',
+            'applicant_data->doc_number' => '900900900',
         ]);
         $this->assertDatabaseCount('accounts', 0);
     }
@@ -201,11 +169,8 @@ class AccountApplicationsTest extends TestCase
         $this->assertSame('approved', $application->status);
         $this->assertSame($reviewer->id, $application->decided_by);
         $this->assertNotNull($application->decided_at);
-        $applicantData = json_decode(\DB::table('account_applications')->find($applicationId)->applicant_data, true);
-        $createdCustomer = Cliente::query()->where('doc_number', $applicantData['doc_number'])->first();
-        $this->assertNotNull($createdCustomer);
-        $this->assertNotSame($customer->id, $createdCustomer->id);
-        $this->assertDatabaseHas('accounts', ['customer_id' => $createdCustomer->id, 'tipo' => 'savings']);
+        $this->assertDatabaseCount('customers', 1);
+        $this->assertDatabaseHas('accounts', ['customer_id' => $customer->id, 'tipo' => 'savings']);
     }
 
     public function test_rejection_requires_reason_and_records_reviewer_decision_without_creating_account(): void
@@ -231,30 +196,25 @@ class AccountApplicationsTest extends TestCase
             ->assertSee($reviewer->name);
     }
 
-    public function test_company_approval_creates_customer_and_account_only_at_decision_time(): void
+    public function test_company_approval_opens_account_only_at_decision_time_for_the_company_customer(): void
     {
         $reviewer = $this->reviewer();
+        $company = Cliente::factory()->empresa()->create();
 
         $this->actingAs($reviewer)->post(route('accounts.store'), [
             'tipo' => 'checking',
             'familia' => 'empresarial',
-            'company_name' => 'Example Demo Ltd',
-            'company_doc_type' => 'Business demo ID',
-            'company_doc_number' => 'BIZ-DEMO-100',
-            'representative_name' => 'Lin Example',
-            'representative_doc_type' => 'CC',
-            'representative_doc_number' => 'PERSON-DEMO-100',
+            'customer_id' => $company->id,
         ])->assertRedirect(route('account-applications.index'));
 
-        $this->assertDatabaseCount('customers', 0);
         $this->assertDatabaseCount('accounts', 0);
         $applicationId = (int) \DB::table('account_applications')->value('id');
 
         $this->actingAs($this->reviewer())->post(route('account-applications.approve', $applicationId))
             ->assertRedirect(route('account-applications.index'));
 
-        $this->assertDatabaseHas('customers', ['name' => 'Example Demo Ltd', 'doc_number' => 'BIZ-DEMO-100']);
-        $this->assertDatabaseHas('accounts', ['familia' => 'empresarial', 'tipo' => 'checking']);
+        $this->assertDatabaseCount('customers', 1);
+        $this->assertDatabaseHas('accounts', ['customer_id' => $company->id, 'familia' => 'empresarial', 'tipo' => 'checking']);
     }
 
     public function test_rejection_requires_a_reason(): void
@@ -310,7 +270,7 @@ class AccountApplicationsTest extends TestCase
         $this->assertSame($originalDecision->decided_at, $application->decided_at);
         $this->assertSame($originalDecision->decision_reason, $application->decision_reason);
         $this->assertDatabaseCount('accounts', 1);
-        $this->assertDatabaseCount('customers', 2);
+        $this->assertDatabaseCount('customers', 1);
     }
 
     public function test_rejected_application_rejects_every_repeated_decision_without_changing_audit_data(): void
@@ -364,7 +324,7 @@ class AccountApplicationsTest extends TestCase
 
         $this->assertDatabaseHas('account_applications', ['id' => $applicationId, 'status' => 'pending', 'decided_by' => null]);
         $this->assertDatabaseCount('accounts', 0);
-        $this->assertDatabaseCount('customers', 0);
+        $this->assertDatabaseCount('customers', 1);
     }
 
     public function test_submitter_cannot_reject_own_application(): void
@@ -420,16 +380,14 @@ class AccountApplicationsTest extends TestCase
     }
 
     /**
-     * @return array<string, string>
+     * @return array{tipo: string, familia: string, customer_id: int}
      */
     private function personalPayload(): array
     {
         return [
             'tipo' => 'savings',
             'familia' => 'personal',
-            'name' => 'Ada Lovelace',
-            'doc_type' => 'CC',
-            'doc_number' => 'DEMO-MC-1001',
+            'customer_id' => Cliente::factory()->create()->id,
         ];
     }
 
