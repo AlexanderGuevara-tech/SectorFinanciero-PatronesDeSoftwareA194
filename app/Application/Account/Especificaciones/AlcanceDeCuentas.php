@@ -13,8 +13,10 @@ final class AlcanceDeCuentas implements EspecificacionTransferencia
         $source = $contexto->cuentaOrigen();
         $destination = $contexto->cuentaDestino();
 
-        return $contexto->scope()->contiene($contexto->command->actorId, $source->customerId())
-            && $contexto->scope()->contiene($contexto->command->actorId, $destination->customerId())
+        $alcance = $contexto->alcanceTransferencia();
+
+        return $alcance->permiteOrigen($contexto->command->actorId, $source)
+            && $alcance->permiteDestino($contexto->command->actorId, $destination)
             ? null
             : TipoFalloOperacion::OutOfScope;
     }

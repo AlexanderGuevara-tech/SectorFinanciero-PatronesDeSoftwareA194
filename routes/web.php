@@ -43,6 +43,8 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/accounts/{account}', [ControladorCuentas::class, 'show'])->name('accounts.show');
     });
 
+    Route::post('/accounts/transfer', [ControladorCuentas::class, 'transfer'])->middleware('can:transfer-funds')->name('accounts.transfer');
+
     Route::middleware('can:manage-accounts')->group(function (): void {
         Route::get('/account-applications', [ControladorSolicitudesCuenta::class, 'index'])->name('account-applications.index');
         Route::get('/admin/adapters/demo', ControladorDemoAdapters::class)->name('admin.adapters.demo');
@@ -52,7 +54,6 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/accounts/{account}/block', [ControladorCuentas::class, 'block'])->name('accounts.block');
         Route::post('/accounts/{account}/unblock', [ControladorCuentas::class, 'unblock'])->name('accounts.unblock');
         Route::post('/accounts/{account}/deposits/cash', [ControladorCuentas::class, 'depositCash'])->name('accounts.deposit');
-        Route::post('/accounts/transfer', [ControladorCuentas::class, 'transfer'])->name('accounts.transfer');
         Route::post('/accounts/transactions/{transaction}/reverse', [ControladorCuentas::class, 'reverse'])->name('accounts.reverse');
     });
 

@@ -31,6 +31,26 @@
             <p class="mt-2 text-slate-600 dark:text-slate-400">Familia: {{ $familia === 'empresarial' ? 'Empresarial' : 'Personal' }}</p>
         </section>
 
+        @if ($puedeTransferir)
+            <section aria-labelledby="transfer-heading" class="mt-6 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+                <h2 id="transfer-heading" class="text-xl font-bold">Transferir fondos</h2>
+                <form method="POST" action="{{ route('accounts.transfer') }}" class="mt-4 grid gap-4 sm:grid-cols-2">
+                    @csrf
+                    <input type="hidden" name="source_account_id" value="{{ $cuentaId }}">
+                    <input type="hidden" name="currency" value="{{ $moneda }}">
+                    <input type="hidden" name="request_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
+                    <p class="text-sm text-slate-600 dark:text-slate-400 sm:col-span-2">Cuenta de origen: #{{ $cuentaId }} ({{ $moneda }})</p>
+                    <label class="grid gap-2 text-sm font-medium" for="transfer-destination">Número de cuenta destino
+                        <input id="transfer-destination" name="destination_account_id" inputmode="numeric" pattern="[0-9]+" required value="{{ old('destination_account_id') }}" class="rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-800">
+                    </label>
+                    <label class="grid gap-2 text-sm font-medium" for="transfer-amount">Monto ({{ $moneda }})
+                        <input id="transfer-amount" name="amount" inputmode="decimal" pattern="[0-9]+\.[0-9]{2}" placeholder="0.00" required value="{{ old('amount') }}" class="rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-800">
+                    </label>
+                    <button type="submit" class="w-fit rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 focus:outline-2 focus:outline-offset-2 focus:outline-indigo-600">Transferir</button>
+                </form>
+            </section>
+        @endif
+
         @if ($usuario->can('manage-accounts'))
             <section aria-labelledby="deposit-heading" class="mt-6 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
                 <h2 id="deposit-heading" class="text-xl font-bold">Registrar depósito en efectivo</h2>

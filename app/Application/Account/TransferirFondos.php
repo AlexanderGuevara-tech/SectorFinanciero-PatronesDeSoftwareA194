@@ -3,6 +3,7 @@
 namespace App\Application\Account;
 
 use App\Application\Account\Especificaciones\AlcanceDeCuentas;
+use App\Application\Account\Especificaciones\CuentasActivas;
 use App\Application\Account\Especificaciones\CuentasExistentes;
 use App\Application\Account\Especificaciones\MismaCuenta;
 use App\Application\Account\Especificaciones\MonedaCoincidente;
@@ -20,7 +21,10 @@ final class TransferirFondos
         private RepositorioLedger $ledger,
         private RepositorioIdempotencia $idempotency,
         private PoliticaTransferencia $externalPolicy,
-    ) {}
+        private ?AlcanceCuentasTransferencia $transferScope = null,
+    ) {
+        $this->transferScope ??= new AlcanceTransferenciaPorClientes($scope);
+    }
 
     public function ejecutar(TransferirFondosDTO $command, ?PoliticaTransferencia $additionalPolicy = null): ResultadoOperacion
     {
@@ -39,11 +43,12 @@ final class TransferirFondos
                 return ResultadoOperacion::rejected(TipoFalloOperacion::Unauthorized);
             }
 
-            $context = new ContextoValidacionTransferencia($command, $this->accounts, $this->scope);
+            $context = new ContextoValidacionTransferencia($command, $this->accounts, $this->scope, $this->transferScope);
             $failure = (new CadenaValidacionTransferencia([
                 new MismaCuenta,
                 new CuentasExistentes,
                 new AlcanceDeCuentas,
+                new CuentasActivas,
                 new MonedaCoincidente,
                 new SaldoSuficiente,
             ]))->validar($context);

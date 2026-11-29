@@ -99,6 +99,9 @@ class ControladorCuentas extends Controller
         }
 
         $familia = $cuenta->familia();
+        $puedeTransferir = $cuenta->estado()->permiteEscritura()
+            && ($usuario->can('manage-accounts')
+                || ($usuario->customer_id !== null && (int) $usuario->customer_id === $cuenta->customerId()));
         $cuenta = $this->consultarSaldo->ejecutar(
             cuentaId: $account,
             customerId: $cuenta->customerId(),
@@ -112,6 +115,7 @@ class ControladorCuentas extends Controller
             'clienteNombre' => $this->repositorioCuentas->porId($account)?->cliente()?->nombre() ?? 'Sin cliente',
             'usuario' => $usuario->load('roles'),
             'navegacion' => ControladorPanel::navegacion(),
+            'puedeTransferir' => $puedeTransferir,
         ]);
     }
 
@@ -151,7 +155,7 @@ class ControladorCuentas extends Controller
         }
 
         return redirect()->route('accounts.show', $request->validated('source_account_id'))
-            ->with('exito', 'Transfer completed successfully.');
+            ->with('exito', 'Transferencia realizada correctamente.');
     }
 
     public function depositCash(PeticionDepositarEfectivo $request, int $account, DepositarEfectivo $depositar): RedirectResponse
@@ -198,7 +202,24 @@ class ControladorCuentas extends Controller
 
     private function failureMessage(?TipoFalloOperacion $failure): string
     {
-        return $failure?->value ?? 'The operation was rejected.';
+        return match ($failure) {
+            TipoFalloOperacion::Unauthorized => 'No tenés permiso para realizar esta operación.',
+            TipoFalloOperacion::OutOfScope => 'La cuenta de origen o destino no está dentro de tu alcance.',
+            TipoFalloOperacion::SameAccount => 'La cuenta de origen y la de destino deben ser distintas.',
+            TipoFalloOperacion::CurrencyMismatch => 'La moneda no coincide con la de las cuentas.',
+            TipoFalloOperacion::InvalidAmount => 'El monto ingresado no es válido.',
+            TipoFalloOperacion::InsufficientBalance => 'No hay fondos suficientes en la cuenta de origen.',
+            TipoFalloOperacion::AccountNotFound => 'No se encontró la cuenta de origen o destino.',
+            TipoFalloOperacion::AccountNotActive => 'La cuenta de origen o destino no está activa.',
+            TipoFalloOperacion::IdempotencyConflict => 'La clave de solicitud ya fue usada con otros datos.',
+            TipoFalloOperacion::KycRejected => 'La operación fue rechazada por la verificación de identidad (KYC).',
+            TipoFalloOperacion::FraudSuspected => 'La transferencia fue bloqueada por sospecha de fraude.',
+            TipoFalloOperacion::TransferLimitExceeded => 'El monto supera el límite de transferencia permitido.',
+            TipoFalloOperacion::OperationNotFound => 'No se encontró la operación.',
+            TipoFalloOperacion::AlreadyReversed => 'La operación ya fue reversada.',
+            TipoFalloOperacion::ReasonRequired => 'Debés indicar un motivo.',
+            default => 'La operación fue rechazada.',
+        };
     }
 
     private function customerIdFor(int $account): int

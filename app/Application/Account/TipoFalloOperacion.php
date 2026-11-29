@@ -20,4 +20,5 @@ enum TipoFalloOperacion: string
     case FraudSuspected = 'fraud_suspected';
     case TransferLimitExceeded = 'transfer_limit_exceeded';
     case InvalidFundingAccount = 'invalid_funding_account';
+    case AccountNotActive = 'account_not_active';
 }

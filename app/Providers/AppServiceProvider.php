@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Application\Account\AlcanceClientes;
+use App\Application\Account\AlcanceCuentasTransferencia;
 use App\Application\Account\PoliticaAutorizacion;
 use App\Application\Account\PoliticaTransferencia;
 use App\Application\Account\PoliticaValidacionExterna;
@@ -16,6 +17,7 @@ use App\Application\Account\PuertoRiesgoTransferencia;
 use App\Application\Account\RepositorioIdempotencia;
 use App\Application\Account\RepositorioLedger;
 use App\Application\Account\RepositorioOperaciones;
+use App\Application\Account\TransferirFondos;
 use App\Application\Account\UnidadDeTrabajo;
 use App\Application\Fraud\HistorialFraude;
 use App\Application\Fraud\MotorFraude;
@@ -47,6 +49,7 @@ use App\Infrastructure\Account\KycSimulado;
 use App\Infrastructure\Account\LimiteSimulado;
 use App\Infrastructure\Account\RiesgoPorReglas;
 use App\Infrastructure\Persistence\AlcanceClientesOperador;
+use App\Infrastructure\Persistence\AlcanceTransferenciaPorActor;
 use App\Infrastructure\Persistence\HistorialFraudeEloquent;
 use App\Infrastructure\Persistence\PoliticaAutorizacionUsuario;
 use App\Infrastructure\Persistence\RepositorioAlertasFraudeEloquent;
@@ -95,6 +98,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(PoliticaAutorizacion::class, PoliticaAutorizacionUsuario::class);
         $this->app->bind(PoliticaAutorizacionPrestamos::class, PoliticaAutorizacionUsuario::class);
         $this->app->bind(AlcanceClientes::class, AlcanceClientesOperador::class);
+        $this->app->bind(AlcanceCuentasTransferencia::class, AlcanceTransferenciaPorActor::class);
+        $this->app->when(TransferirFondos::class)
+            ->needs(PoliticaAutorizacion::class)
+            ->give(fn (): PoliticaAutorizacion => new PoliticaAutorizacionUsuario('transfer-funds'));
         $this->app->bind(UnidadDeTrabajo::class, UnidadDeTrabajoEloquent::class);
         $this->app->bind(RepositorioOperaciones::class, RepositorioOperacionesEloquent::class);
         $this->app->bind(RepositorioLedger::class, RepositorioLedgerEloquent::class);
@@ -133,6 +140,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-loans', fn (User $user): bool => $user->hasPermission('manage-loans'));
         Gate::define('manage-investments', fn (User $user): bool => $user->hasPermission('manage-investments') && $user->customer_id !== null);
         Gate::define('manage-accounts', fn (User $user): bool => $user->hasPermission('manage-accounts'));
+        Gate::define('transfer-funds', fn (User $user): bool => $user->hasPermission('manage-accounts')
+            || ($user->customer_id !== null && $user->hasPermission('view-accounts')));
         Gate::define('manage-fraud', fn (User $user): bool => $user->hasPermission('manage-fraud'));
         Gate::define('manage-customers', fn (User $user): bool => $user->hasPermission('manage-customers'));
     }

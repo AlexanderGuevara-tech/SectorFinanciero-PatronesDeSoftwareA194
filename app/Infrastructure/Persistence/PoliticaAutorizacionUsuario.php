@@ -9,9 +9,11 @@ use Illuminate\Support\Facades\Gate;
 
 final class PoliticaAutorizacionUsuario implements PoliticaAutorizacion, PoliticaAutorizacionPrestamos
 {
+    public function __construct(private string $permisoCuentas = 'manage-accounts') {}
+
     public function autorizar(int $actorId): void
     {
-        $this->autorizarPermiso($actorId, 'manage-accounts');
+        $this->autorizarPermiso($actorId, $this->permisoCuentas);
     }
 
     public function autorizarSolicitud(int $actorId): void

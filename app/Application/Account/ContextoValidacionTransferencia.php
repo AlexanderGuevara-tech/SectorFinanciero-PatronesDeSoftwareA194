@@ -14,7 +14,13 @@ final class ContextoValidacionTransferencia
         public readonly TransferirFondosDTO $command,
         private RepositorioCuentas $accounts,
         private AlcanceClientes $scope,
+        private ?AlcanceCuentasTransferencia $transferScope = null,
     ) {}
+
+    public function alcanceTransferencia(): AlcanceCuentasTransferencia
+    {
+        return $this->transferScope ??= new AlcanceTransferenciaPorClientes($this->scope);
+    }
 
     /** @return list<Cuenta> */
     public function cuentasBloqueadas(): array
