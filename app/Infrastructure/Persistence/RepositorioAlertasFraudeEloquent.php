@@ -10,6 +10,11 @@ use Illuminate\Support\Facades\DB;
 
 final class RepositorioAlertasFraudeEloquent implements RepositorioAlertasFraude
 {
+    public function existeParaSolicitud(string $requestKey): bool
+    {
+        return DB::table('fraud_alerts')->where('request_key', $requestKey)->exists();
+    }
+
     public function registrar(TransferirFondosDTO $command, EvaluacionFraude $evaluacion): int
     {
         return (int) DB::table('fraud_alerts')->insertGetId([

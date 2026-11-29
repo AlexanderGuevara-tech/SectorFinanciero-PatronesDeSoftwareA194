@@ -29,8 +29,11 @@ final class RiesgoPorReglas implements PuertoRiesgoTransferencia
             return true;
         }
 
-        $alertaId = $this->alertas->registrar($command, $evaluacion);
-        AlertaFraudeGenerada::dispatch($alertaId, $evaluacion->decision->value, $evaluacion->puntaje);
+        // A retried request (same idempotency key) must not raise a second alert.
+        if (! $this->alertas->existeParaSolicitud($command->requestKey)) {
+            $alertaId = $this->alertas->registrar($command, $evaluacion);
+            AlertaFraudeGenerada::dispatch($alertaId, $evaluacion->decision->value, $evaluacion->puntaje);
+        }
 
         return $evaluacion->decision !== DecisionFraude::Bloquear;
     }

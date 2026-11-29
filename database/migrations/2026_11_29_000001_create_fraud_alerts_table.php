@@ -15,7 +15,7 @@ return new class extends Migration
             $table->foreignId('destination_account_id')->constrained('accounts')->restrictOnDelete();
             $table->string('currency', 3);
             $table->decimal('amount', 18, 2);
-            $table->string('request_key', 191);
+            $table->string('request_key', 191)->index();
             $table->unsignedSmallInteger('score');
             $table->string('decision', 10);
             $table->json('findings');

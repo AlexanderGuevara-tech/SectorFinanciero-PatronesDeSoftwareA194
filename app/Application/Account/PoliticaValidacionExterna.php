@@ -15,11 +15,12 @@ final class PoliticaValidacionExterna implements PoliticaTransferencia
         if (! $this->kyc->aprobado($command)) {
             return TipoFalloOperacion::KycRejected;
         }
-        if (! $this->risk->seguro($command)) {
-            return TipoFalloOperacion::FraudSuspected;
-        }
         if (! $this->limit->permitido($command)) {
             return TipoFalloOperacion::TransferLimitExceeded;
+        }
+        // Risk runs last so fraud alerts are only recorded for otherwise valid transfers.
+        if (! $this->risk->seguro($command)) {
+            return TipoFalloOperacion::FraudSuspected;
         }
 
         return null;

@@ -5,12 +5,14 @@ namespace Tests\Feature;
 use App\Application\Account\AlcanceClientes;
 use App\Application\Account\PoliticaAutorizacion;
 use App\Application\Account\PoliticaTransferencia;
+use App\Application\Account\PuertoLimiteTransferencia;
 use App\Application\Account\ResultadoOperacion;
 use App\Application\Account\TipoFalloOperacion;
 use App\Application\Account\TransferirFondos;
 use App\Application\Account\TransferirFondosDTO;
 use App\Domain\Account\FabricaPaquetesCuentas;
 use App\Events\AlertaFraudeGenerada;
+use App\Infrastructure\Account\LimiteSimulado;
 use App\Infrastructure\Persistence\Cliente;
 use App\Infrastructure\Persistence\RepositorioCuentasEloquent;
 use App\Infrastructure\Persistence\RepositorioIdempotenciaEloquent;
@@ -18,6 +20,7 @@ use App\Infrastructure\Persistence\RepositorioLedgerEloquent;
 use App\Infrastructure\Persistence\RepositorioOperacionesEloquent;
 use App\Infrastructure\Persistence\UnidadDeTrabajoEloquent;
 use App\Models\User;
+use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -84,6 +87,44 @@ final class FraudDetectionTest extends TestCase
         $this->assertSame('block', $alert->decision);
         $this->assertGreaterThanOrEqual(70, (int) $alert->score);
         Event::assertDispatched(AlertaFraudeGenerada::class, fn (AlertaFraudeGenerada $event): bool => $event->decision === 'block');
+    }
+
+    #[Test]
+    public function a_transfer_rejected_by_the_limit_does_not_leave_a_fraud_alert(): void
+    {
+        Event::fake([AlertaFraudeGenerada::class]);
+        config(['fraud.rules.high_amount.thresholds.COP' => '50.00']);
+        $this->app->instance(PuertoLimiteTransferencia::class, new LimiteSimulado(['COP' => '55.00']));
+        [$actor, $source, $destination] = $this->accounts();
+
+        $result = $this->transfer(new TransferirFondosDTO($actor, $source, $destination, 'COP', '60.00', 'limit'));
+
+        $this->assertSame(TipoFalloOperacion::TransferLimitExceeded, $result->failure);
+        $this->assertSame(0, DB::table('fraud_alerts')->count());
+        Event::assertNotDispatched(AlertaFraudeGenerada::class);
+    }
+
+    #[Test]
+    public function retrying_a_blocked_transfer_with_the_same_request_key_keeps_a_single_alert(): void
+    {
+        Event::fake([AlertaFraudeGenerada::class]);
+        config(['fraud.rules.high_amount.thresholds.COP' => '50.00', 'fraud.thresholds.block' => 50]);
+        [$actor, $source, $destination] = $this->accounts();
+        $command = new TransferirFondosDTO($actor, $source, $destination, 'COP', '60.00', 'retry-blocked');
+
+        $first = $this->transfer($command);
+        $retry = $this->transfer($command);
+
+        $this->assertSame(TipoFalloOperacion::FraudSuspected, $first->failure);
+        $this->assertSame(TipoFalloOperacion::FraudSuspected, $retry->failure);
+        $this->assertSame(1, DB::table('fraud_alerts')->count());
+        Event::assertDispatchedTimes(AlertaFraudeGenerada::class, 1);
+    }
+
+    #[Test]
+    public function the_alert_event_is_dispatched_only_after_the_transaction_commits(): void
+    {
+        $this->assertInstanceOf(ShouldDispatchAfterCommit::class, new AlertaFraudeGenerada(1, 'alert', 40));
     }
 
     private function transfer(TransferirFondosDTO $command): ResultadoOperacion
