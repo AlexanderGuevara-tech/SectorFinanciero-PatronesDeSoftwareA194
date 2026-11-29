@@ -16,6 +16,9 @@ interface RepositorioPrestamos
     public function listarPorCliente(int $customerId): array;
 
     /** @return list<Prestamo> */
+    public function listarTodos(): array;
+
+    /** @return list<Prestamo> */
     public function listarPorOperador(int $operatorId): array;
 
     public function solicitar(int $borrowerId, int $destinationAccountId, int $applicantId, DefinicionProductoPrestamo $product, string $principal, string $requestKey): Prestamo;

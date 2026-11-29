@@ -27,9 +27,11 @@ class ControladorPrestamos extends Controller
         $propios = $usuario->customer_id !== null;
         $lista = $propios
             ? $prestamos->listarPorCliente((int) $usuario->customer_id)
-            : ($usuario->can('view-loans')
-                ? $prestamos->listarPorOperador((int) $usuario->id)
-                : abort(403));
+            : ($usuario->can('manage-loans')
+                ? $prestamos->listarTodos()
+                : ($usuario->can('view-loans')
+                    ? $prestamos->listarPorOperador((int) $usuario->id)
+                    : abort(403)));
         $cuentas = $propios
             ? DB::table('accounts')->where('customer_id', $usuario->customer_id)->where('estado', 'activa')->orderBy('id')->get()
             : collect();

@@ -126,10 +126,33 @@ class LoanQueryProxyTest extends TestCase
         $this->assertDatabaseHas('loans', ['id' => $loanId, 'status' => 'pending', 'principal' => '25.00']);
     }
 
-    private function grantPermission(User $user): void
+    public function test_loan_officer_with_manage_loans_sees_loans_outside_own_portfolio(): void
     {
-        $permission = Permission::firstOrCreate(['name' => 'view-loans']);
-        $role = Role::create(['name' => 'loan-reader']);
+        $borrower = Cliente::factory()->create();
+        $officer = User::factory()->create();
+        $loan = $this->loan($borrower->id);
+        $this->grantPermission($officer, 'manage-loans');
+
+        $this->assertSame($loan, app(ConsultaPrestamo::class)->porId($officer, $loan)?->id);
+    }
+
+    public function test_loan_officer_lists_every_loan_and_reader_keeps_portfolio_scope(): void
+    {
+        $borrower = Cliente::factory()->create(['name' => 'Cartera Ajena SAS']);
+        $this->loan($borrower->id);
+        $officer = User::factory()->create();
+        $this->grantPermission($officer, 'manage-loans');
+        $reader = User::factory()->create();
+        $this->grantPermission($reader);
+
+        $this->actingAs($officer)->get(route('loans.index'))->assertOk()->assertSee('25.00');
+        $this->actingAs($reader)->get(route('loans.index'))->assertOk()->assertDontSee('25.00');
+    }
+
+    private function grantPermission(User $user, string $name = 'view-loans'): void
+    {
+        $permission = Permission::firstOrCreate(['name' => $name]);
+        $role = Role::create(['name' => 'loan-'.$name.'-'.uniqid()]);
         $role->permissions()->attach($permission);
         $user->roles()->attach($role);
     }

@@ -46,6 +46,11 @@ final class RepositorioPrestamosEloquent implements RepositorioPrestamos
         return $this->listar(DB::table('loans')->where('borrower_id', $customerId));
     }
 
+    public function listarTodos(): array
+    {
+        return $this->listar(DB::table('loans'));
+    }
+
     public function listarPorOperador(int $operatorId): array
     {
         return $this->listar(DB::table('loans')->whereIn('borrower_id', function ($query) use ($operatorId): void {

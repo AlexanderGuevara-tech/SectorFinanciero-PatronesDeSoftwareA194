@@ -85,7 +85,7 @@ final class LoanWorkflowRoutesTest extends TestCase
         $this->assertDatabaseHas('loans', ['id' => $rejected, 'status' => 'rejected']);
     }
 
-    public function test_analyst_queue_only_contains_loans_for_customers_they_operate(): void
+    public function test_loan_officer_queue_contains_loans_of_every_customer(): void
     {
         [$inScopeCustomer, $inScopeDestination] = $this->customerWithAccount();
         [$outOfScopeCustomer, $outOfScopeDestination] = $this->customerWithAccount();
@@ -100,7 +100,25 @@ final class LoanWorkflowRoutesTest extends TestCase
         $this->actingAs($analyst)->get(route('loans.index'))
             ->assertOk()
             ->assertSee('Cola de solicitudes')
-            ->assertSee((string) $inScopeLoan)
+            ->assertSee('#'.$inScopeLoan)
+            ->assertSee('#'.$outOfScopeLoan);
+    }
+
+    public function test_reader_without_manage_loans_queue_only_contains_loans_for_customers_they_operate(): void
+    {
+        [$inScopeCustomer, $inScopeDestination] = $this->customerWithAccount();
+        [$outOfScopeCustomer, $outOfScopeDestination] = $this->customerWithAccount();
+        $reader = User::factory()->create();
+        $otherAnalyst = User::factory()->create();
+        $this->grant($reader, ['view-loans']);
+        $this->account($inScopeCustomer->customer_id, $reader->id);
+        $this->account($outOfScopeCustomer->customer_id, $otherAnalyst->id);
+        $inScopeLoan = $this->loan($inScopeCustomer->customer_id, $inScopeDestination, $inScopeCustomer->id);
+        $outOfScopeLoan = $this->loan($outOfScopeCustomer->customer_id, $outOfScopeDestination, $outOfScopeCustomer->id, 'application-out-of-scope');
+
+        $this->actingAs($reader)->get(route('loans.index'))
+            ->assertOk()
+            ->assertSee('#'.$inScopeLoan)
             ->assertDontSee('#'.$outOfScopeLoan);
     }
 

@@ -23,7 +23,8 @@ final class ProxyConsultaPrestamo implements ConsultaPrestamo
         }
 
         $ownsLoan = $actor->customer_id !== null && (int) $actor->customer_id === $borrowerId;
-        if (! $ownsLoan && (! $actor->can('view-loans') || ! $this->scope->contiene((int) $actor->id, $borrowerId))) {
+        $isLoanOfficer = $actor->can('manage-loans');
+        if (! $ownsLoan && ! $isLoanOfficer && (! $actor->can('view-loans') || ! $this->scope->contiene((int) $actor->id, $borrowerId))) {
             return null;
         }
 
