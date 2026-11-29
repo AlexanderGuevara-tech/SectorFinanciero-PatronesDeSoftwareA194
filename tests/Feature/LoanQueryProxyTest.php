@@ -139,14 +139,14 @@ class LoanQueryProxyTest extends TestCase
     public function test_loan_officer_lists_every_loan_and_reader_keeps_portfolio_scope(): void
     {
         $borrower = Cliente::factory()->create(['name' => 'Cartera Ajena SAS']);
-        $this->loan($borrower->id);
+        $loan = $this->loan($borrower->id);
         $officer = User::factory()->create();
         $this->grantPermission($officer, 'manage-loans');
         $reader = User::factory()->create();
         $this->grantPermission($reader);
 
-        $this->actingAs($officer)->get(route('loans.index'))->assertOk()->assertSee('25.00');
-        $this->actingAs($reader)->get(route('loans.index'))->assertOk()->assertDontSee('25.00');
+        $this->actingAs($officer)->get(route('loans.index'))->assertOk()->assertSee('#'.$loan);
+        $this->actingAs($reader)->get(route('loans.index'))->assertOk()->assertDontSee('#'.$loan);
     }
 
     private function grantPermission(User $user, string $name = 'view-loans'): void
