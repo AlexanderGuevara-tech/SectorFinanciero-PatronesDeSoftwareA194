@@ -71,7 +71,7 @@ class SeederIdempotenciaTest extends TestCase
         $analystRole = Role::where('name', 'analyst')->firstOrFail();
 
         $this->assertEqualsCanonicalizing(
-            ['view-loans', 'manage-loans', 'manage-fraud'],
+            ['view-loans', 'manage-loans', 'manage-fraud', 'manage-compliance'],
             $analystRole->permissions->pluck('name')->toArray(),
         );
     }
@@ -84,11 +84,11 @@ class SeederIdempotenciaTest extends TestCase
         $adminRole = Role::where('name', 'administrator')->firstOrFail();
         $permissionNames = $adminRole->permissions->pluck('name')->sort()->values();
 
-        $this->assertCount(5, $adminRole->permissions, 'administrator role must have exactly 5 permissions');
+        $this->assertCount(6, $adminRole->permissions, 'administrator role must have exactly 6 permissions');
         $this->assertEqualsCanonicalizing(
-            ['manage-users', 'manage-accounts', 'manage-customers', 'manage-fraud', 'view-accounts'],
+            ['manage-users', 'manage-accounts', 'manage-customers', 'manage-fraud', 'manage-compliance', 'view-accounts'],
             $permissionNames->toArray(),
-            'administrator must retain all five permissions'
+            'administrator must retain all six permissions'
         );
     }
 

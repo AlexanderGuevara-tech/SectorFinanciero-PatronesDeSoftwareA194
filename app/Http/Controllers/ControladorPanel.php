@@ -134,6 +134,14 @@ class ControladorPanel extends Controller
                 'permiso' => 'manage-fraud',
             ],
             [
+                'identificador' => 'cumplimiento-kyc',
+                'etiqueta' => 'Cumplimiento KYC',
+                'descripcion' => 'Verificación de identidad de clientes (simulación)',
+                'estado' => 'activo',
+                'nombreRuta' => 'compliance.kyc.index',
+                'permiso' => 'manage-compliance',
+            ],
+            [
                 'identificador' => 'usuarios',
                 'etiqueta' => 'Usuarios',
                 'descripcion' => 'Gestión de usuarios del sistema',

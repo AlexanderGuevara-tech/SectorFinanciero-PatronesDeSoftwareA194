@@ -4,6 +4,7 @@ use App\Http\Controllers\ControladorAlertasFraude;
 use App\Http\Controllers\ControladorAutenticacion;
 use App\Http\Controllers\ControladorClientes;
 use App\Http\Controllers\ControladorCuentas;
+use App\Http\Controllers\ControladorCumplimientoKyc;
 use App\Http\Controllers\ControladorDemoAdapters;
 use App\Http\Controllers\ControladorInversiones;
 use App\Http\Controllers\ControladorPanel;
@@ -60,6 +61,11 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware('can:manage-fraud')->group(function (): void {
         Route::get('/fraud-alerts', [ControladorAlertasFraude::class, 'index'])->name('fraud-alerts.index');
         Route::post('/fraud-alerts/{alert}/resolve', [ControladorAlertasFraude::class, 'resolve'])->whereNumber('alert')->name('fraud-alerts.resolve');
+    });
+
+    Route::middleware('can:manage-compliance')->group(function (): void {
+        Route::get('/compliance/kyc', [ControladorCumplimientoKyc::class, 'index'])->name('compliance.kyc.index');
+        Route::post('/compliance/kyc/{customer}/resolve', [ControladorCumplimientoKyc::class, 'resolve'])->whereNumber('customer')->name('compliance.kyc.resolve');
     });
 
     Route::middleware('can:manage-users')->group(function (): void {

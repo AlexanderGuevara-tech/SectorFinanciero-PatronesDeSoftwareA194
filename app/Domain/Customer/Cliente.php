@@ -18,6 +18,10 @@ final class Cliente
         private ?PerfilKyc $perfil = null,
         private ?PerfilEmpresa $perfilEmpresa = null,
         private string $tipo = self::TIPO_PERSONA,
+        private EstadoKyc $estadoKyc = EstadoKyc::Pending,
+        private NivelRiesgoKyc $nivelRiesgo = NivelRiesgoKyc::Low,
+        private ?string $notasKyc = null,
+        private ?int $creadoPor = null,
     ) {
         if ($perfilEmpresa !== null) {
             $this->tipo = self::TIPO_EMPRESA;
@@ -72,6 +76,47 @@ final class Cliente
     public function telefono(): ?string
     {
         return $this->telefono;
+    }
+
+    public function estadoKyc(): EstadoKyc
+    {
+        return $this->estadoKyc;
+    }
+
+    public function nivelRiesgo(): NivelRiesgoKyc
+    {
+        return $this->nivelRiesgo;
+    }
+
+    public function notasKyc(): ?string
+    {
+        return $this->notasKyc;
+    }
+
+    public function creadoPor(): ?int
+    {
+        return $this->creadoPor;
+    }
+
+    public function registrarCreador(int $usuarioId): void
+    {
+        $this->creadoPor = $usuarioId;
+    }
+
+    /**
+     * Sanctions reject automatically; PEP raises the risk and keeps the customer pending for manual review.
+     */
+    public function aplicarResultadoListas(ResultadoListasRestrictivas $resultado): void
+    {
+        if ($resultado === ResultadoListasRestrictivas::Sanctioned) {
+            $this->estadoKyc = EstadoKyc::Rejected;
+            $this->nivelRiesgo = NivelRiesgoKyc::High;
+            $this->notasKyc = 'Coincidencia en lista de sanciones (simulación).';
+        } elseif ($resultado === ResultadoListasRestrictivas::Pep) {
+            $this->estadoKyc = EstadoKyc::Pending;
+            $this->nivelRiesgo = NivelRiesgoKyc::High;
+            $this->notasKyc = 'Persona expuesta políticamente (PEP) según lista simulada.';
+        }
     }
 
     public function asignarId(int $id): void

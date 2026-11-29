@@ -19,7 +19,17 @@ class ClienteFactory extends Factory
             'doc_number' => fake()->unique()->numerify('########'),
             'email' => fake()->safeEmail(),
             'phone' => fake()->phoneNumber(),
+            'kyc_status' => 'verified',
+            'kyc_risk_level' => 'low',
         ];
+    }
+
+    /**
+     * A customer awaiting KYC verification, as created by onboarding.
+     */
+    public function pending(): static
+    {
+        return $this->state(fn (): array => ['kyc_status' => 'pending']);
     }
 
     /**

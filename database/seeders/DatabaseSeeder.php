@@ -69,9 +69,14 @@ class DatabaseSeeder extends Seeder
             ['description' => 'Revisar y resolver alertas de fraude.']
         );
 
-        $administrator->permissions()->sync([$manageUsers->id, $viewAccounts->id, $manageAccounts->id, $manageCustomers->id, $manageFraud->id]);
+        $manageCompliance = Permission::firstOrCreate(
+            ['name' => 'manage-compliance'],
+            ['description' => 'Revisar verificaciones KYC y casos AML (simulación).']
+        );
+
+        $administrator->permissions()->sync([$manageUsers->id, $viewAccounts->id, $manageAccounts->id, $manageCustomers->id, $manageFraud->id, $manageCompliance->id]);
         $customer->permissions()->sync([$viewAccounts->id, $requestLoans->id, $manageInvestments->id]);
-        $analyst->permissions()->sync([$viewLoans->id, $manageLoans->id, $manageFraud->id]);
+        $analyst->permissions()->sync([$viewLoans->id, $manageLoans->id, $manageFraud->id, $manageCompliance->id]);
 
         $testUser = User::firstOrCreate(
             ['email' => 'test@example.com'],

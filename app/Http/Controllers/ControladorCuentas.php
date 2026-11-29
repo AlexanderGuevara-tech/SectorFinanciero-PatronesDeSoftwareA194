@@ -175,6 +175,7 @@ class ControladorCuentas extends Controller
                 TipoFalloOperacion::InvalidFundingAccount => 'La cuenta de origen configurada no es válida para este depósito.',
                 TipoFalloOperacion::CurrencyMismatch => 'La moneda del depósito no coincide con la de la cuenta.',
                 TipoFalloOperacion::AccountNotFound => 'No se encontró la cuenta para realizar el depósito.',
+                TipoFalloOperacion::KycRejected => 'El cliente titular no tiene la identidad verificada (KYC). No se registró el depósito.',
                 default => 'No se pudo registrar el depósito. Verificá los datos y el estado de las cuentas.',
             };
 

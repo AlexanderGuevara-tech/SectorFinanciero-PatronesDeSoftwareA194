@@ -3,6 +3,8 @@
 namespace App\Infrastructure\Persistence;
 
 use App\Domain\Customer\Cliente as ClienteDominio;
+use App\Domain\Customer\EstadoKyc;
+use App\Domain\Customer\NivelRiesgoKyc;
 use App\Domain\Customer\PerfilEmpresa;
 use App\Domain\Customer\PerfilKyc;
 use App\Domain\Customer\RepositorioClientes;
@@ -21,6 +23,10 @@ final class RepositorioClientesEloquent implements RepositorioClientes
         $modelo->doc_number = $cliente->numeroDocumento();
         $modelo->email = $cliente->email();
         $modelo->phone = $cliente->telefono();
+        $modelo->kyc_status = $cliente->estadoKyc()->value;
+        $modelo->kyc_risk_level = $cliente->nivelRiesgo()->value;
+        $modelo->kyc_notes = $cliente->notasKyc();
+        $modelo->created_by = $cliente->creadoPor();
 
         $perfil = $cliente->perfil();
         if ($perfil !== null) {
@@ -141,6 +147,10 @@ final class RepositorioClientesEloquent implements RepositorioClientes
                 origenFondos: $modelo->source_of_funds,
             ),
             tipo: $modelo->customer_type ?? ClienteDominio::TIPO_PERSONA,
+            estadoKyc: EstadoKyc::tryFrom((string) $modelo->kyc_status) ?? EstadoKyc::Verified,
+            nivelRiesgo: NivelRiesgoKyc::tryFrom((string) $modelo->kyc_risk_level) ?? NivelRiesgoKyc::Low,
+            notasKyc: $modelo->kyc_notes,
+            creadoPor: $modelo->created_by === null ? null : (int) $modelo->created_by,
         );
     }
 }

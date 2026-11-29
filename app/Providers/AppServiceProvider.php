@@ -11,6 +11,7 @@ use App\Application\Account\ProcesadorConMetricas;
 use App\Application\Account\ProcesadorConTrazabilidad;
 use App\Application\Account\ProcesadorEstandar;
 use App\Application\Account\ProcesadorTransferencia;
+use App\Application\Account\PuertoKycCuenta;
 use App\Application\Account\PuertoKycTransferencia;
 use App\Application\Account\PuertoLimiteTransferencia;
 use App\Application\Account\PuertoRiesgoTransferencia;
@@ -40,14 +41,16 @@ use App\Domain\Account\FabricaPaquetePersonal;
 use App\Domain\Account\FabricaPaquetesCuentas;
 use App\Domain\Account\FabricaPaquetesCuentasPorFamilia;
 use App\Domain\Account\RepositorioCuentas;
+use App\Domain\Customer\PuertoListasRestrictivas;
 use App\Domain\Customer\RepositorioClientes;
 use App\Domain\Investment\RepositorioInversiones;
 use App\Domain\Loan\CatalogoProductosPrestamo;
 use App\Domain\Loan\RepositorioCuotas;
 use App\Domain\Loan\RepositorioPrestamos;
-use App\Infrastructure\Account\KycSimulado;
 use App\Infrastructure\Account\LimiteSimulado;
 use App\Infrastructure\Account\RiesgoPorReglas;
+use App\Infrastructure\Compliance\KycPorEstadoCliente;
+use App\Infrastructure\Compliance\ListasRestrictivasSimuladas;
 use App\Infrastructure\Persistence\AlcanceClientesOperador;
 use App\Infrastructure\Persistence\AlcanceTransferenciaPorActor;
 use App\Infrastructure\Persistence\HistorialFraudeEloquent;
@@ -106,7 +109,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(RepositorioOperaciones::class, RepositorioOperacionesEloquent::class);
         $this->app->bind(RepositorioLedger::class, RepositorioLedgerEloquent::class);
         $this->app->bind(RepositorioIdempotencia::class, RepositorioIdempotenciaEloquent::class);
-        $this->app->bind(PuertoKycTransferencia::class, KycSimulado::class);
+        $this->app->bind(PuertoKycTransferencia::class, KycPorEstadoCliente::class);
+        $this->app->bind(PuertoKycCuenta::class, KycPorEstadoCliente::class);
+        $this->app->bind(PuertoListasRestrictivas::class, ListasRestrictivasSimuladas::class);
         $this->app->bind(HistorialFraude::class, HistorialFraudeEloquent::class);
         $this->app->bind(RepositorioAlertasFraude::class, RepositorioAlertasFraudeEloquent::class);
         $this->app->bind(MotorFraude::class, fn (): MotorFraude => new MotorFraude([
@@ -144,5 +149,6 @@ class AppServiceProvider extends ServiceProvider
             || ($user->customer_id !== null && $user->hasPermission('view-accounts')));
         Gate::define('manage-fraud', fn (User $user): bool => $user->hasPermission('manage-fraud'));
         Gate::define('manage-customers', fn (User $user): bool => $user->hasPermission('manage-customers'));
+        Gate::define('manage-compliance', fn (User $user): bool => $user->hasPermission('manage-compliance'));
     }
 }

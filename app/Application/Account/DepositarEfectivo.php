@@ -12,6 +12,7 @@ final class DepositarEfectivo
         private RepositorioOperaciones $operations,
         private RepositorioLedger $ledger,
         private RepositorioIdempotencia $idempotency,
+        private PuertoKycCuenta $kyc,
     ) {}
 
     public function ejecutar(DepositarEfectivoDTO $command): ResultadoOperacion
@@ -36,6 +37,10 @@ final class DepositarEfectivo
                 return $existing['payload_fingerprint'] === $fingerprint
                     ? ResultadoOperacion::committed($existing['transaction_id'])
                     : ResultadoOperacion::rejected(TipoFalloOperacion::IdempotencyConflict);
+            }
+
+            if (! $this->kyc->titularVerificado($command->destinationAccountId)) {
+                return ResultadoOperacion::rejected(TipoFalloOperacion::KycRejected);
             }
 
             $failure = $this->accounts->debitarYAbonarEfectivo(

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Application\Customer\RegistrarCliente;
 use App\Domain\Customer\CatalogoKyc;
 use App\Domain\Customer\Cliente;
 use App\Domain\Customer\PerfilEmpresa;
@@ -15,7 +16,7 @@ use Illuminate\View\View;
 
 class ControladorClientes extends Controller
 {
-    public function __construct(private RepositorioClientes $repositorio) {}
+    public function __construct(private RepositorioClientes $repositorio, private RegistrarCliente $registrar) {}
 
     public function index(Request $request): View
     {
@@ -73,7 +74,7 @@ class ControladorClientes extends Controller
                 origenFondos: $datos['source_of_funds'],
             ),
         );
-        $this->repositorio->guardar($cliente);
+        $this->registrar->ejecutar($cliente, (int) $request->user()->id);
 
         return redirect()->route('admin.clientes.index')->with('exito', 'Cliente creado correctamente.');
     }
@@ -117,7 +118,7 @@ class ControladorClientes extends Controller
                 origenFondos: $datos['source_of_funds'],
             ),
         );
-        $this->repositorio->guardar($cliente);
+        $this->registrar->ejecutar($cliente, (int) $request->user()->id);
 
         return redirect()->route('admin.clientes.index')->with('exito', 'Empresa registrada correctamente.');
     }
