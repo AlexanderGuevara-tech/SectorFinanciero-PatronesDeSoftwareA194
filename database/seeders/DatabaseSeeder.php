@@ -71,7 +71,7 @@ class DatabaseSeeder extends Seeder
 
         $administrator->permissions()->sync([$manageUsers->id, $viewAccounts->id, $manageAccounts->id, $manageCustomers->id, $manageFraud->id]);
         $customer->permissions()->sync([$viewAccounts->id, $requestLoans->id, $manageInvestments->id]);
-        $analyst->permissions()->sync([$viewLoans->id, $manageLoans->id]);
+        $analyst->permissions()->sync([$viewLoans->id, $manageLoans->id, $manageFraud->id]);
 
         $testUser = User::firstOrCreate(
             ['email' => 'test@example.com'],

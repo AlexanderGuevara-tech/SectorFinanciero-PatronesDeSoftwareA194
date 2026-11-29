@@ -63,6 +63,19 @@ class SeederIdempotenciaTest extends TestCase
         $this->assertSame(1, $pivotCount, 'test@example.com must have exactly one administrator role pivot row');
     }
 
+    public function test_analyst_recibe_manage_fraud_para_revisar_alertas(): void
+    {
+        $this->ejecutarSeeder();
+        $this->ejecutarSeeder();
+
+        $analystRole = Role::where('name', 'analyst')->firstOrFail();
+
+        $this->assertEqualsCanonicalizing(
+            ['view-loans', 'manage-loans', 'manage-fraud'],
+            $analystRole->permissions->pluck('name')->toArray(),
+        );
+    }
+
     public function test_administrator_mantiene_permisos_despues_del_reseed(): void
     {
         $this->ejecutarSeeder();
