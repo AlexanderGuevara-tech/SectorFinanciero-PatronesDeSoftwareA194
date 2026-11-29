@@ -17,6 +17,14 @@ use App\Application\Account\RepositorioIdempotencia;
 use App\Application\Account\RepositorioLedger;
 use App\Application\Account\RepositorioOperaciones;
 use App\Application\Account\UnidadDeTrabajo;
+use App\Application\Fraud\HistorialFraude;
+use App\Application\Fraud\MotorFraude;
+use App\Application\Fraud\Reglas\BeneficiarioNuevo;
+use App\Application\Fraud\Reglas\CuentaReciente;
+use App\Application\Fraud\Reglas\MontoAlto;
+use App\Application\Fraud\Reglas\MontoInusual;
+use App\Application\Fraud\Reglas\VelocidadTransferencias;
+use App\Application\Fraud\RepositorioAlertasFraude;
 use App\Application\Loan\ConsultaPrestamo;
 use App\Application\Loan\PoliticaAutorizacionPrestamos;
 use App\Application\Loan\ProxyConsultaPrestamo;
@@ -37,9 +45,11 @@ use App\Domain\Loan\RepositorioCuotas;
 use App\Domain\Loan\RepositorioPrestamos;
 use App\Infrastructure\Account\KycSimulado;
 use App\Infrastructure\Account\LimiteSimulado;
-use App\Infrastructure\Account\RiesgoSimulado;
+use App\Infrastructure\Account\RiesgoPorReglas;
 use App\Infrastructure\Persistence\AlcanceClientesOperador;
+use App\Infrastructure\Persistence\HistorialFraudeEloquent;
 use App\Infrastructure\Persistence\PoliticaAutorizacionUsuario;
+use App\Infrastructure\Persistence\RepositorioAlertasFraudeEloquent;
 use App\Infrastructure\Persistence\RepositorioClientesEloquent;
 use App\Infrastructure\Persistence\RepositorioCuentasEloquent;
 use App\Infrastructure\Persistence\RepositorioCuotasEloquent;
@@ -90,7 +100,16 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(RepositorioLedger::class, RepositorioLedgerEloquent::class);
         $this->app->bind(RepositorioIdempotencia::class, RepositorioIdempotenciaEloquent::class);
         $this->app->bind(PuertoKycTransferencia::class, KycSimulado::class);
-        $this->app->bind(PuertoRiesgoTransferencia::class, RiesgoSimulado::class);
+        $this->app->bind(HistorialFraude::class, HistorialFraudeEloquent::class);
+        $this->app->bind(RepositorioAlertasFraude::class, RepositorioAlertasFraudeEloquent::class);
+        $this->app->bind(MotorFraude::class, fn (): MotorFraude => new MotorFraude([
+            new MontoAlto(config('fraud.rules.high_amount.thresholds'), (int) config('fraud.rules.high_amount.points')),
+            new VelocidadTransferencias((int) config('fraud.rules.velocity.max_previous'), (int) config('fraud.rules.velocity.window_minutes'), (int) config('fraud.rules.velocity.points')),
+            new MontoInusual((string) config('fraud.rules.unusual_amount.multiplier'), (int) config('fraud.rules.unusual_amount.min_history'), (int) config('fraud.rules.unusual_amount.points')),
+            new BeneficiarioNuevo(config('fraud.rules.new_beneficiary.thresholds'), (int) config('fraud.rules.new_beneficiary.points')),
+            new CuentaReciente((int) config('fraud.rules.recent_account.min_days'), (int) config('fraud.rules.recent_account.points')),
+        ], (int) config('fraud.thresholds.alert'), (int) config('fraud.thresholds.block')));
+        $this->app->bind(PuertoRiesgoTransferencia::class, RiesgoPorReglas::class);
         $this->app->bind(PuertoLimiteTransferencia::class, LimiteSimulado::class);
         $this->app->bind(PoliticaTransferencia::class, PoliticaValidacionExterna::class);
         $this->app->bind(ProcesadorTransferencia::class, fn ($app): ProcesadorTransferencia => new ProcesadorConTrazabilidad(
