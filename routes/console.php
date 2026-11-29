@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 
 Schedule::command('loans:mark-overdue')->daily()->withoutOverlapping();
 Schedule::command('investments:settle-matured')->daily()->withoutOverlapping();
+Schedule::command('aml:monitor')->daily()->withoutOverlapping();

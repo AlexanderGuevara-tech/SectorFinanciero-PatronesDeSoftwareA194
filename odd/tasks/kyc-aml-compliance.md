@@ -13,9 +13,10 @@ Add customer identity verification (KYC status, simulated document/list checks, 
 - S8 Dashboard module "Cumplimiento / KYC-AML" becomes active; tests for every rule, gate and permission (403 without permission). No claim of real regulatory compliance in UI copy ("simulación").
 
 ## Tasks
-- T1 S2-S5 KYC status, list screening, verification UI, KYC gate on transfers and deposits — worker — commit: pending
-- T2 S6-S8 AML rules, command + schedule, cases, review UI, dashboard — worker — commit: pending
+- T1 S2-S5 KYC status, list screening, verification UI, KYC gate on transfers and deposits — worker — commit: a158aa7
+- T2 S6-S8 AML rules, command + schedule, cases, review UI, dashboard — worker — commit: see feat(compliance): AML
 
 ## Log
 - L1 (user, verbatim): "si implementalo" — referring to the objective in S1 and the proposed plan: KYC status with simulated verification, restrictive lists, AML periodic rules with cases, deposits inside the control.
 - L2 decision (parent): existing customers backfilled `verified` to avoid breaking current data; new permission `manage-compliance` for administrator and analyst.
+- L3 T2 note: AML rule unit tests written after the rules (no observed RED for them); feature tests had RED.

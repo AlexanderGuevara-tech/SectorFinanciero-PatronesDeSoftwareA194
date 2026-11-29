@@ -20,6 +20,12 @@ use App\Application\Account\RepositorioLedger;
 use App\Application\Account\RepositorioOperaciones;
 use App\Application\Account\TransferirFondos;
 use App\Application\Account\UnidadDeTrabajo;
+use App\Application\Compliance\Aml\ActividadAml;
+use App\Application\Compliance\Aml\MonitorAml;
+use App\Application\Compliance\Aml\Reglas\Fraccionamiento;
+use App\Application\Compliance\Aml\Reglas\IngresoInconsistente;
+use App\Application\Compliance\Aml\Reglas\MovimientoGrandeRiesgoAlto;
+use App\Application\Compliance\Aml\RepositorioCasosAml;
 use App\Application\Fraud\HistorialFraude;
 use App\Application\Fraud\MotorFraude;
 use App\Application\Fraud\Reglas\BeneficiarioNuevo;
@@ -51,11 +57,13 @@ use App\Infrastructure\Account\LimiteSimulado;
 use App\Infrastructure\Account\RiesgoPorReglas;
 use App\Infrastructure\Compliance\KycPorEstadoCliente;
 use App\Infrastructure\Compliance\ListasRestrictivasSimuladas;
+use App\Infrastructure\Persistence\ActividadAmlEloquent;
 use App\Infrastructure\Persistence\AlcanceClientesOperador;
 use App\Infrastructure\Persistence\AlcanceTransferenciaPorActor;
 use App\Infrastructure\Persistence\HistorialFraudeEloquent;
 use App\Infrastructure\Persistence\PoliticaAutorizacionUsuario;
 use App\Infrastructure\Persistence\RepositorioAlertasFraudeEloquent;
+use App\Infrastructure\Persistence\RepositorioCasosAmlEloquent;
 use App\Infrastructure\Persistence\RepositorioClientesEloquent;
 use App\Infrastructure\Persistence\RepositorioCuentasEloquent;
 use App\Infrastructure\Persistence\RepositorioCuotasEloquent;
@@ -112,6 +120,13 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(PuertoKycTransferencia::class, KycPorEstadoCliente::class);
         $this->app->bind(PuertoKycCuenta::class, KycPorEstadoCliente::class);
         $this->app->bind(PuertoListasRestrictivas::class, ListasRestrictivasSimuladas::class);
+        $this->app->bind(ActividadAml::class, fn (): ActividadAml => new ActividadAmlEloquent(config('compliance.aml.monitored_kinds')));
+        $this->app->bind(RepositorioCasosAml::class, RepositorioCasosAmlEloquent::class);
+        $this->app->bind(MonitorAml::class, fn ($app): MonitorAml => new MonitorAml([
+            new Fraccionamiento(config('compliance.aml.structuring.thresholds'), (string) config('compliance.aml.structuring.margin_percent'), (int) config('compliance.aml.structuring.min_count'), (int) config('compliance.aml.structuring.window_days')),
+            new IngresoInconsistente((string) config('compliance.aml.income_mismatch.multiplier'), (int) config('compliance.aml.income_mismatch.window_days')),
+            new MovimientoGrandeRiesgoAlto(config('compliance.aml.high_risk_large_movement.thresholds'), (int) config('compliance.aml.high_risk_large_movement.window_days')),
+        ], $app->make(ActividadAml::class), $app->make(RepositorioCasosAml::class)));
         $this->app->bind(HistorialFraude::class, HistorialFraudeEloquent::class);
         $this->app->bind(RepositorioAlertasFraude::class, RepositorioAlertasFraudeEloquent::class);
         $this->app->bind(MotorFraude::class, fn (): MotorFraude => new MotorFraude([

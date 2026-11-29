@@ -67,10 +67,10 @@ class ControladorPanel extends Controller
             [
                 'identificador' => 'cumplimiento',
                 'etiqueta' => 'Cumplimiento / KYC-AML',
-                'descripcion' => 'Las capacidades de cumplimiento están planificadas para un módulo futuro.',
-                'estado' => 'planificado',
-                'nombreRuta' => null,
-                'permiso' => null,
+                'descripcion' => 'Verificación KYC y monitoreo AML de clientes (simulación, sin cumplimiento regulatorio real).',
+                'estado' => 'activo',
+                'nombreRuta' => 'compliance.kyc.index',
+                'permiso' => 'manage-compliance',
             ],
         ];
 
@@ -139,6 +139,14 @@ class ControladorPanel extends Controller
                 'descripcion' => 'Verificación de identidad de clientes (simulación)',
                 'estado' => 'activo',
                 'nombreRuta' => 'compliance.kyc.index',
+                'permiso' => 'manage-compliance',
+            ],
+            [
+                'identificador' => 'cumplimiento-aml',
+                'etiqueta' => 'Cumplimiento AML',
+                'descripcion' => 'Casos de monitoreo AML (simulación)',
+                'estado' => 'activo',
+                'nombreRuta' => 'compliance.aml.index',
                 'permiso' => 'manage-compliance',
             ],
             [
