@@ -14,7 +14,7 @@ class ControladorPanel extends Controller
 
         $navegacion = self::navegacion();
 
-        /** @var list<array{identificador: string, etiqueta: string, descripcion: string, estado: 'activo'|'planificado', nombreRuta: ?string, permiso: ?string}> $modulos */
+        /** @var list<array{identificador: string, etiqueta: string, descripcion: string, estado: 'activo'|'planificado', nombreRuta: ?string, permiso: string|list<string>|null}> $modulos */
         $modulos = [
             [
                 'identificador' => 'cliente',
@@ -46,7 +46,7 @@ class ControladorPanel extends Controller
                 'descripcion' => 'Solicitudes y operaciones de préstamos.',
                 'estado' => 'activo',
                 'nombreRuta' => 'loans.index',
-                'permiso' => 'view-loans',
+                'permiso' => ['view-loans', 'request-loans'],
             ],
             [
                 'identificador' => 'inversiones',
@@ -81,7 +81,7 @@ class ControladorPanel extends Controller
         ]);
     }
 
-    /** @return list<array{identificador: string, etiqueta: string, descripcion: string, estado: 'activo'|'planificado', nombreRuta: ?string, permiso: ?string}> */
+    /** @return list<array{identificador: string, etiqueta: string, descripcion: string, estado: 'activo'|'planificado', nombreRuta: ?string, permiso: string|list<string>|null}> */
     public static function navegacion(): array
     {
         return [
@@ -99,7 +99,7 @@ class ControladorPanel extends Controller
                 'descripcion' => 'Solicitudes y operaciones de préstamos',
                 'estado' => 'activo',
                 'nombreRuta' => 'loans.index',
-                'permiso' => 'view-loans',
+                'permiso' => ['view-loans', 'request-loans'],
             ],
             [
                 'identificador' => 'inversiones',

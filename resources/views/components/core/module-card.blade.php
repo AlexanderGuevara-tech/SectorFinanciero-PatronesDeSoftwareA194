@@ -6,7 +6,7 @@
         </span>
     </div>
     <p class="mt-4 flex-1 text-sm leading-6 text-slate-600 dark:text-slate-400">{{ $modulo['descripcion'] }}</p>
-    @if ($modulo['estado'] === 'activo' && $modulo['nombreRuta'] !== null && ($modulo['permiso'] === null || auth()->user()->can($modulo['permiso'])))
+    @if ($modulo['estado'] === 'activo' && $modulo['nombreRuta'] !== null && ($modulo['permiso'] === null || auth()->user()->canAny((array) $modulo['permiso'])))
         <a href="{{ route($modulo['nombreRuta']) }}" class="mt-5 inline-flex w-fit rounded-lg text-sm font-semibold text-indigo-700 underline decoration-indigo-300 underline-offset-4 focus:outline-2 focus:outline-offset-2 focus:outline-indigo-600 dark:text-indigo-300 dark:decoration-indigo-700">
             Ver vista
         </a>

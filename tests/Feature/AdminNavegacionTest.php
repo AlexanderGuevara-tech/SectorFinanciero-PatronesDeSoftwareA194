@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Infrastructure\Persistence\Cliente;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
@@ -108,6 +109,24 @@ class AdminNavegacionTest extends TestCase
         $response = $this->actingAs($admin)->get(route('admin.roles.index'));
 
         $response->assertOk();
+    }
+
+    public function test_cliente_que_puede_solicitar_prestamos_ve_prestamos_en_el_menu(): void
+    {
+        $cliente = Cliente::factory()->empresa()->create();
+        $usuario = $this->usuarioConPermiso('request-loans');
+        $usuario->update(['customer_id' => $cliente->id]);
+
+        $this->actingAs($usuario)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee(route('loans.index'));
+    }
+
+    public function test_usuario_sin_permisos_de_prestamos_no_ve_prestamos_en_el_menu(): void
+    {
+        $this->actingAs(User::factory()->create())->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee(route('loans.index'));
     }
 
     private function usuarioConPermiso(string $nombrePermiso): User
