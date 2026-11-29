@@ -64,7 +64,12 @@ class DatabaseSeeder extends Seeder
             ['description' => 'Crear y consultar clientes bancarios.']
         );
 
-        $administrator->permissions()->sync([$manageUsers->id, $viewAccounts->id, $manageAccounts->id, $manageCustomers->id]);
+        $manageFraud = Permission::firstOrCreate(
+            ['name' => 'manage-fraud'],
+            ['description' => 'Revisar y resolver alertas de fraude.']
+        );
+
+        $administrator->permissions()->sync([$manageUsers->id, $viewAccounts->id, $manageAccounts->id, $manageCustomers->id, $manageFraud->id]);
         $customer->permissions()->sync([$viewAccounts->id, $requestLoans->id, $manageInvestments->id]);
         $analyst->permissions()->sync([$viewLoans->id, $manageLoans->id]);
 

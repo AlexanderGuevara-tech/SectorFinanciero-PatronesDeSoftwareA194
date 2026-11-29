@@ -11,8 +11,8 @@ blocks or alerts on suspicious operations, persists alerts, and lets an authoriz
 - S6 Thresholds and points live in `config/fraud.php`; the dashboard Fraude module becomes active.
 
 ## Tasks
-- T1 S1-S4,S6 engine, rules, alert persistence, event, container binding, tests — inline — commit: pending
-- T2 S5-S6 permission, routes, controller, view, dashboard module, tests — inline — commit: pending
+- T1 S1-S4,S6 engine, rules, alert persistence, event, container binding, tests — inline — commit: 5627974
+- T2 S5-S6 permission, routes, controller, view, dashboard module, tests — inline — commit: (this commit)
 
 ## Log
 - L1 (user, verbatim): "implementarlo" — referring to: "Implementar mecanismos de detección de fraude en tiempo real, capaces de analizar las transacciones e identificar operaciones potencialmente sospechosas para generar alertas o acciones preventivas."

@@ -71,11 +71,11 @@ class SeederIdempotenciaTest extends TestCase
         $adminRole = Role::where('name', 'administrator')->firstOrFail();
         $permissionNames = $adminRole->permissions->pluck('name')->sort()->values();
 
-        $this->assertCount(4, $adminRole->permissions, 'administrator role must have exactly 4 permissions');
+        $this->assertCount(5, $adminRole->permissions, 'administrator role must have exactly 5 permissions');
         $this->assertEqualsCanonicalizing(
-            ['manage-users', 'manage-accounts', 'manage-customers', 'view-accounts'],
+            ['manage-users', 'manage-accounts', 'manage-customers', 'manage-fraud', 'view-accounts'],
             $permissionNames->toArray(),
-            'administrator must retain all four permissions'
+            'administrator must retain all five permissions'
         );
     }
 

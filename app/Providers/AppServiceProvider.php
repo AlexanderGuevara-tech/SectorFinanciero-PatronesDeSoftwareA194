@@ -133,6 +133,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-loans', fn (User $user): bool => $user->hasPermission('manage-loans'));
         Gate::define('manage-investments', fn (User $user): bool => $user->hasPermission('manage-investments') && $user->customer_id !== null);
         Gate::define('manage-accounts', fn (User $user): bool => $user->hasPermission('manage-accounts'));
+        Gate::define('manage-fraud', fn (User $user): bool => $user->hasPermission('manage-fraud'));
         Gate::define('manage-customers', fn (User $user): bool => $user->hasPermission('manage-customers'));
     }
 }

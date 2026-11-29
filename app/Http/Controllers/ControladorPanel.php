@@ -59,10 +59,10 @@ class ControladorPanel extends Controller
             [
                 'identificador' => 'fraude',
                 'etiqueta' => 'Fraude',
-                'descripcion' => 'Las capacidades de fraude están planificadas para un módulo futuro.',
-                'estado' => 'planificado',
-                'nombreRuta' => null,
-                'permiso' => null,
+                'descripcion' => 'Detección en tiempo real de transferencias sospechosas y revisión de alertas.',
+                'estado' => 'activo',
+                'nombreRuta' => 'fraud-alerts.index',
+                'permiso' => 'manage-fraud',
             ],
             [
                 'identificador' => 'cumplimiento',
@@ -124,6 +124,14 @@ class ControladorPanel extends Controller
                 'estado' => 'activo',
                 'nombreRuta' => 'account-applications.index',
                 'permiso' => 'manage-accounts',
+            ],
+            [
+                'identificador' => 'fraude',
+                'etiqueta' => 'Alertas de fraude',
+                'descripcion' => 'Revisión de transferencias sospechosas',
+                'estado' => 'activo',
+                'nombreRuta' => 'fraud-alerts.index',
+                'permiso' => 'manage-fraud',
             ],
             [
                 'identificador' => 'usuarios',

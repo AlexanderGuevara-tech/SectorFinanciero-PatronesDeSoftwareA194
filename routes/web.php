@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ControladorAlertasFraude;
 use App\Http\Controllers\ControladorAutenticacion;
 use App\Http\Controllers\ControladorClientes;
 use App\Http\Controllers\ControladorCuentas;
@@ -53,6 +54,11 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/accounts/{account}/deposits/cash', [ControladorCuentas::class, 'depositCash'])->name('accounts.deposit');
         Route::post('/accounts/transfer', [ControladorCuentas::class, 'transfer'])->name('accounts.transfer');
         Route::post('/accounts/transactions/{transaction}/reverse', [ControladorCuentas::class, 'reverse'])->name('accounts.reverse');
+    });
+
+    Route::middleware('can:manage-fraud')->group(function (): void {
+        Route::get('/fraud-alerts', [ControladorAlertasFraude::class, 'index'])->name('fraud-alerts.index');
+        Route::post('/fraud-alerts/{alert}/resolve', [ControladorAlertasFraude::class, 'resolve'])->whereNumber('alert')->name('fraud-alerts.resolve');
     });
 
     Route::middleware('can:manage-users')->group(function (): void {
