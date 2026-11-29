@@ -10,6 +10,7 @@ use App\Domain\Loan\RepositorioPrestamos;
 use App\Http\Requests\PeticionPagoPrestamo;
 use App\Http\Requests\PeticionPrestamoCrear;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -114,6 +115,7 @@ class ControladorPrestamos extends Controller
                 (string) $datos['idempotency_key'],
             );
         } catch (\RuntimeException|\InvalidArgumentException $exception) {
+            $this->relanzarErroresDeInfraestructura($exception);
             throw ValidationException::withMessages(['loan' => $exception->getMessage()]);
         }
 
@@ -135,6 +137,7 @@ class ControladorPrestamos extends Controller
         try {
             $prestamo = $servicio->desembolsar($loan, (int) auth()->id());
         } catch (\RuntimeException $exception) {
+            $this->relanzarErroresDeInfraestructura($exception);
             throw ValidationException::withMessages(['loan' => $exception->getMessage()]);
         }
 
@@ -146,11 +149,23 @@ class ControladorPrestamos extends Controller
         try {
             $prestamo = $servicio->evaluar($loan, (int) auth()->id(), $aprobar);
         } catch (\RuntimeException $exception) {
+            $this->relanzarErroresDeInfraestructura($exception);
             throw ValidationException::withMessages(['loan' => $exception->getMessage()]);
         }
 
         $mensaje = $aprobar ? 'Solicitud aprobada.' : 'Solicitud rechazada.';
 
         return redirect()->route('loans.show', $prestamo->id)->with('exito', $mensaje);
+    }
+
+    /**
+     * Database failures are not business rule violations: let them surface and be logged
+     * instead of showing raw SQL to the user as a validation message.
+     */
+    private function relanzarErroresDeInfraestructura(\Throwable $exception): void
+    {
+        if ($exception instanceof \PDOException || $exception instanceof QueryException) {
+            throw $exception;
+        }
     }
 }

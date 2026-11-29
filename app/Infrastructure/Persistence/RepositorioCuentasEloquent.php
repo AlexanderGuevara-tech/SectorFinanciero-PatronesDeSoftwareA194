@@ -26,7 +26,8 @@ final class RepositorioCuentasEloquent implements RepositorioCuentas
         $modelo->estado = $cuenta->estado()->value;
         $modelo->tipo = $cuenta->tipo();
         $modelo->familia = $cuenta->familia();
-        $modelo->customer_id = $cuenta->customerId();
+        // Internal bank accounts have no customer: the domain maps a null customer to 0.
+        $modelo->customer_id = $cuenta->customerId() === 0 ? null : $cuenta->customerId();
         $modelo->operado_por = $cuenta->operadoPorId();
         $modelo->es_interna = $cuenta->esInterna();
 

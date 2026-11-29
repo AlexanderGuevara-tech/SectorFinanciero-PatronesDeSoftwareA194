@@ -6,6 +6,14 @@
             <p class="text-sm font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">Detalle de préstamo</p>
             <h1 class="mt-2 text-3xl font-bold tracking-tight">Préstamo #{{ $prestamo->id }}</h1>
         </header>
+        @if (session('exito'))
+            <p role="status" class="rounded-lg bg-emerald-50 p-4 text-emerald-800">{{ session('exito') }}</p>
+        @endif
+        @if ($errors->any())
+            <div role="alert" class="rounded-lg bg-rose-50 p-4 text-rose-800">
+                <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+            </div>
+        @endif
 
         <section aria-labelledby="loan-heading" class="mt-10 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
             <h2 id="loan-heading" class="text-xl font-bold">Datos del préstamo</h2>
