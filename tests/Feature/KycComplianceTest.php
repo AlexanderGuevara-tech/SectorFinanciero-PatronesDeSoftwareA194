@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Application\Account\PuertoKycTransferencia;
 use App\Application\Account\TransferirFondosDTO;
+use App\Domain\Customer\EstadoKyc;
 use App\Infrastructure\Persistence\Cliente;
+use App\Infrastructure\Persistence\RepositorioClientesEloquent;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
@@ -258,6 +260,39 @@ final class KycComplianceTest extends TestCase
 
         $this->assertTrue($port->aprobado($dto($internal, $verified)));
         $this->assertFalse($port->aprobado($dto($internal, $pending)));
+    }
+
+    #[Test]
+    public function unknown_or_empty_kyc_status_maps_to_pending_fail_closed(): void
+    {
+        $repository = app(RepositorioClientesEloquent::class);
+        foreach (['', 'bogus'] as $status) {
+            $customer = Cliente::factory()->create();
+            DB::table('customers')->where('id', $customer->id)->update(['kyc_status' => $status]);
+
+            $this->assertSame(EstadoKyc::Pending, $repository->porId($customer->id)?->estadoKyc());
+        }
+    }
+
+    #[Test]
+    public function api_transfer_from_a_pending_customer_returns_kyc_rejected(): void
+    {
+        $officer = $this->userWith(['manage-accounts']);
+        $create = static fn (int $customerId, string $balance): int => DB::table('accounts')->insertGetId([
+            'saldo' => $balance, 'moneda' => 'COP', 'estado' => 'activa', 'tipo' => 'savings', 'familia' => 'personal',
+            'customer_id' => $customerId, 'operado_por' => $officer->id, 'created_at' => now()->subMonth(), 'updated_at' => now(),
+        ]);
+        $source = $create(Cliente::factory()->pending()->create()->id, '100.00');
+        $destination = $create(Cliente::factory()->create()->id, '10.00');
+        $token = $officer->createToken('kyc-client', ['transfer:execute'])->plainTextToken;
+
+        $this->withToken($token)->postJson(route('api.accounts.transfer'), $this->transferPayload($source, $destination))
+            ->assertStatus(422)
+            ->assertJsonPath('error', 'kyc_rejected');
+
+        $this->assertSame('100.00', $this->balance($source));
+        $this->assertSame('10.00', $this->balance($destination));
+        $this->assertSame(0, DB::table('transactions')->count());
     }
 
     #[Test]

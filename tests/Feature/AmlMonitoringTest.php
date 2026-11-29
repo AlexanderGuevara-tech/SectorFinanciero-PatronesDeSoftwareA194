@@ -70,6 +70,28 @@ final class AmlMonitoringTest extends TestCase
     }
 
     #[Test]
+    public function consecutive_daily_runs_do_not_duplicate_an_open_case_for_the_same_cluster(): void
+    {
+        $structured = $this->customerAccount();
+        foreach (['9500000.00', '9600000.00', '9900000.00'] as $amount) {
+            $this->movement('cash_deposit', $structured, $amount, '2026-11-27 10:00:00');
+        }
+
+        $this->artisan('aml:monitor', ['--date' => '2026-11-29'])->expectsOutput('Casos AML creados: 1')->assertSuccessful();
+        $this->artisan('aml:monitor', ['--date' => '2026-11-30'])->expectsOutput('Casos AML creados: 0')->assertSuccessful();
+        $this->assertSame(1, DB::table('aml_cases')->count());
+
+        DB::table('aml_cases')->update(['status' => 'dismissed']);
+        foreach (['9500000.00', '9600000.00', '9900000.00'] as $amount) {
+            $this->movement('cash_deposit', $structured, $amount, '2026-12-01 10:00:00');
+        }
+
+        $this->artisan('aml:monitor', ['--date' => '2026-12-01'])->expectsOutput('Casos AML creados: 1')->assertSuccessful();
+        $this->assertSame(1, DB::table('aml_cases')->where('status', 'open')->count());
+        $this->assertSame(2, DB::table('aml_cases')->count());
+    }
+
+    #[Test]
     public function internal_accounts_and_movements_outside_the_window_are_ignored(): void
     {
         $internal = DB::table('accounts')->insertGetId([

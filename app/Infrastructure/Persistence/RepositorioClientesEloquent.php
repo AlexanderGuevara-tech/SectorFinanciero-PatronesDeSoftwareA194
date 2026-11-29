@@ -147,7 +147,7 @@ final class RepositorioClientesEloquent implements RepositorioClientes
                 origenFondos: $modelo->source_of_funds,
             ),
             tipo: $modelo->customer_type ?? ClienteDominio::TIPO_PERSONA,
-            estadoKyc: EstadoKyc::tryFrom((string) $modelo->kyc_status) ?? EstadoKyc::Verified,
+            estadoKyc: EstadoKyc::tryFrom((string) $modelo->kyc_status) ?? EstadoKyc::Pending,
             nivelRiesgo: NivelRiesgoKyc::tryFrom((string) $modelo->kyc_risk_level) ?? NivelRiesgoKyc::Low,
             notasKyc: $modelo->kyc_notes,
             creadoPor: $modelo->created_by === null ? null : (int) $modelo->created_by,
