@@ -88,10 +88,13 @@ class PeticionEmpresaCrear extends FormRequest
     private function reglaDigitoVerificacion(): Closure
     {
         return function (string $atributo, mixed $valor, Closure $fallar): void {
+            // Verifica que el NIT tenga 9 o 10 dígitos antes de calcular el dígito de verificación
             $nit = (string) $this->input('doc_number');
+            // Si el NIT no tiene 9 o 10 dígitos, no se realiza la validación del dígito de verificación
             if (preg_match('/^\d{9,10}$/', $nit) !== 1) {
                 return;
             }
+            // Calcula el dígito de verificación esperado y lo compara con el valor proporcionado
             if ((string) Nit::digitoVerificacion($nit) !== (string) $valor) {
                 $fallar('El dígito de verificación no corresponde al NIT.');
             }
