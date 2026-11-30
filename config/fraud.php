@@ -22,7 +22,7 @@ return [
     'rules' => [
         'high_amount' => [
             'points' => 40,
-            'thresholds' => ['COP' => '5000000.00', 'USD' => '1000.00'],
+            'thresholds' => ['COP' => '50.00', 'USD' => '1000.00'],
         ],
         'velocity' => [
             'points' => 40,
